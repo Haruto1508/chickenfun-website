@@ -25,6 +25,25 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public SendOtpResponseDto sendOtp(SendOtpRequestDto request) {
+        String cleanPhone = otpService.normalizePhone(request.getPhone());
+
+        // Kiểm tra tính hợp lệ theo mục đích gửi OTP
+        if ("REGISTER".equalsIgnoreCase(request.getType())) {
+            if (userRepository.findByPhone(cleanPhone).isPresent()) {
+                throw new AppException(
+                        ErrorCode.USER_ALREADY_EXISTS,
+                        "Số điện thoại " + cleanPhone + " đã được đăng ký tài khoản trước đó. Vui lòng chuyển sang tab Đăng nhập."
+                );
+            }
+        } else if ("LOGIN".equalsIgnoreCase(request.getType())) {
+            if (userRepository.findByPhone(cleanPhone).isEmpty()) {
+                throw new AppException(
+                        ErrorCode.USER_NOT_REGISTERED,
+                        "Số điện thoại " + cleanPhone + " chưa được đăng ký. Vui lòng chuyển sang tab Đăng ký để tạo tài khoản mới và nhận 5.000 điểm chào mừng."
+                );
+            }
+        }
+
         return otpService.sendOtp(request);
     }
 
@@ -32,6 +51,19 @@ public class UserServiceImpl implements UserService {
     public UserResponseDto verifyOtpAndLoginOrRegister(VerifyOtpRequestDto request) {
         String cleanPhone = otpService.verifyOtp(request);
         Optional<User> existing = userRepository.findByPhone(cleanPhone);
+
+        // Kiểm tra ràng buộc theo mode xác thực
+        if ("REGISTER".equalsIgnoreCase(request.getType()) && existing.isPresent()) {
+            throw new AppException(
+                    ErrorCode.USER_ALREADY_EXISTS,
+                    "Số điện thoại " + cleanPhone + " đã tồn tại trên hệ thống. Vui lòng đăng nhập."
+            );
+        } else if ("LOGIN".equalsIgnoreCase(request.getType()) && existing.isEmpty()) {
+            throw new AppException(
+                    ErrorCode.USER_NOT_REGISTERED,
+                    "Số điện thoại " + cleanPhone + " chưa được đăng ký. Vui lòng đăng ký tài khoản mới."
+            );
+        }
 
         User user;
         if (existing.isPresent()) {

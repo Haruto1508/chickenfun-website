@@ -137,6 +137,38 @@ class UserServiceTest {
     }
 
     @Test
+    @DisplayName("3b. Đăng ký qua OTP nhưng SĐT đã tồn tại -> Ném lỗi USER_ALREADY_EXISTS")
+    void testSendOtp_Register_ThrowsWhenUserAlreadyExists() {
+        com.chickenfun.user.dto.SendOtpRequestDto request = com.chickenfun.user.dto.SendOtpRequestDto.builder()
+                .phone("0912345678")
+                .type("REGISTER")
+                .build();
+
+        when(otpService.normalizePhone("0912345678")).thenReturn("0912345678");
+        when(userRepository.findByPhone("0912345678")).thenReturn(Optional.of(existingUser));
+
+        AppException ex = assertThrows(AppException.class, () -> userService.sendOtp(request));
+        assertEquals(ErrorCode.USER_ALREADY_EXISTS, ex.getErrorCode());
+        verify(otpService, never()).sendOtp(any());
+    }
+
+    @Test
+    @DisplayName("3c. Đăng nhập qua OTP nhưng SĐT chưa đăng ký -> Ném lỗi USER_NOT_REGISTERED")
+    void testSendOtp_Login_ThrowsWhenUserNotRegistered() {
+        com.chickenfun.user.dto.SendOtpRequestDto request = com.chickenfun.user.dto.SendOtpRequestDto.builder()
+                .phone("0999000111")
+                .type("LOGIN")
+                .build();
+
+        when(otpService.normalizePhone("0999000111")).thenReturn("0999000111");
+        when(userRepository.findByPhone("0999000111")).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class, () -> userService.sendOtp(request));
+        assertEquals(ErrorCode.USER_NOT_REGISTERED, ex.getErrorCode());
+        verify(otpService, never()).sendOtp(any());
+    }
+
+    @Test
     @DisplayName("4. Cộng / Trừ điểm tích lũy thành công")
     void testUpdatePoints_Success() {
         when(userRepository.findByPublicId("usr_an_nguyen_98")).thenReturn(Optional.of(existingUser));

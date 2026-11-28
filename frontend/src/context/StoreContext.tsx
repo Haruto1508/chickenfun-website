@@ -43,8 +43,8 @@ interface StoreContextType {
   // User & Auth
   currentUser: User | null;
   loginWithGoogle: (email: string, name?: string, avatarUrl?: string) => void;
-  sendPhoneOtp: (phone: string, name?: string) => Promise<{ success: boolean; cooldownSeconds: number; debugOtp?: string; message: string }>;
-  loginWithPhoneOtp: (phone: string, otp: string, name?: string) => Promise<{ success: boolean; message?: string }>;
+  sendPhoneOtp: (phone: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; cooldownSeconds: number; debugOtp?: string; message: string }>;
+  loginWithPhoneOtp: (phone: string, otp: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
   isAuthModalOpen: boolean;
   setIsAuthModalOpen: (open: boolean) => void;
@@ -636,9 +636,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     showNotification(t('auth.logout'), 'info');
   };
 
-  const sendPhoneOtp = async (phone: string, name?: string) => {
+  const sendPhoneOtp = async (phone: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => {
     try {
-      const res = await userService.sendPhoneOtp(phone, name);
+      const res = await userService.sendPhoneOtp(phone, name, type);
       if (res.debugOtp) {
         showNotification(`Mã OTP thử nghiệm: ${res.debugOtp}`, 'info', 'Mã xác thực OTP');
       } else {
@@ -651,9 +651,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  const loginWithPhoneOtp = async (phone: string, otp: string, name?: string) => {
+  const loginWithPhoneOtp = async (phone: string, otp: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => {
     try {
-      const res = await userService.verifyPhoneOtp(phone, otp, name);
+      const res = await userService.verifyPhoneOtp(phone, otp, name, type);
       if (res.success && res.user) {
         setCurrentUser(res.user);
         setIsAuthModalOpen(false);

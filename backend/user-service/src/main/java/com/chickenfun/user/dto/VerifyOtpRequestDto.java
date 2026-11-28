@@ -20,4 +20,9 @@ public class VerifyOtpRequestDto {
 
     private String name;
     private String avatarUrl;
+
+    /**
+     * Mục đích xác thực: "REGISTER" | "LOGIN" | null
+     */
+    private String type;
 }

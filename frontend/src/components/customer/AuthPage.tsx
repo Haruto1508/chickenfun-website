@@ -128,7 +128,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
     setSuccessMessage(null);
 
     try {
-      const res = await sendPhoneOtp(cleanPhone, name.trim() || undefined);
+      const authType = mode === 'register' ? 'REGISTER' : 'LOGIN';
+      const res = await sendPhoneOtp(cleanPhone, name.trim() || undefined, authType);
       setCooldown(res.cooldownSeconds || 60);
       setAttemptsLeft(5);
       setPhoneStep('verify_otp');
@@ -157,7 +158,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
     setErrorMessage(null);
 
     try {
-      const res = await loginWithPhoneOtp(cleanPhone, cleanOtp, name.trim() || undefined);
+      const authType = mode === 'register' ? 'REGISTER' : 'LOGIN';
+      const res = await loginWithPhoneOtp(cleanPhone, cleanOtp, name.trim() || undefined, authType);
       if (res.success) {
         goToProfile('orders');
       } else {
@@ -393,9 +395,35 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
                     <form onSubmit={handleSendOtp} className="space-y-4">
                       {/* Error Alert */}
                       {errorMessage && (
-                        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl flex items-start gap-2.5 animate-in fade-in">
-                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
-                          <span className="leading-snug font-medium">{errorMessage}</span>
+                        <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl flex flex-col gap-2.5 animate-in fade-in">
+                          <div className="flex items-start gap-2.5">
+                            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                            <span className="leading-snug font-medium">{errorMessage}</span>
+                          </div>
+                          {errorMessage.includes('chuyển sang tab Đăng nhập') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMode('login');
+                                setErrorMessage(null);
+                              }}
+                              className="cursor-pointer self-start text-[11px] font-bold text-[#D9383A] bg-white border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition shadow-2xs"
+                            >
+                              👉 Chuyển sang Đăng nhập ngay
+                            </button>
+                          )}
+                          {errorMessage.includes('chuyển sang tab Đăng ký') && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMode('register');
+                                setErrorMessage(null);
+                              }}
+                              className="cursor-pointer self-start text-[11px] font-bold text-[#D9383A] bg-white border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition shadow-2xs"
+                            >
+                              👉 Chuyển sang Đăng ký ngay
+                            </button>
+                          )}
                         </div>
                       )}
 

@@ -100,8 +100,20 @@ export const MockStorage = {
   },
 
   // Phone OTP Authentication with Anti-Spam (60s cooldown, 5 attempts max, 5 min expiry)
-  sendPhoneOtp(phone: string, _name?: string): { success: boolean; cooldownSeconds: number; expiresInSeconds: number; debugOtp: string; message: string } {
+  sendPhoneOtp(phone: string, _name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL'): { success: boolean; cooldownSeconds: number; expiresInSeconds: number; debugOtp: string; message: string } {
     const cleanPhone = phone.replace(/[^0-9+]/g, '').replace(/^\+84/, '0').replace(/^84/, '0');
+
+    // Kiểm tra tính hợp lệ theo mục đích gửi
+    const users = this.getUsers();
+    const existing = users.find((u) => u.phone && u.phone.replace(/[^0-9]/g, '') === cleanPhone);
+
+    if (type === 'REGISTER' && existing) {
+      throw new Error(`Số điện thoại ${cleanPhone} đã được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng nhập.`);
+    }
+    if (type === 'LOGIN' && !existing) {
+      throw new Error(`Số điện thoại ${cleanPhone} chưa được đăng ký. Vui lòng chọn tab Đăng ký để tạo tài khoản mới.`);
+    }
+
     const now = Date.now();
     const key = `chickenfun_otp_${cleanPhone}`;
     const raw = localStorage.getItem(key);
@@ -134,11 +146,11 @@ export const MockStorage = {
       cooldownSeconds: 60,
       expiresInSeconds: 300,
       debugOtp: randomOtp,
-      message: `Mã OTP đã được gửi tới số ${cleanPhone}`
+      message: `Mã xác thực OTP gồm 6 chữ số đã được gửi tới số điện thoại ${cleanPhone}`
     };
   },
 
-  verifyPhoneOtp(phone: string, otp: string, name?: string): { success: boolean; user?: User; message?: string } {
+  verifyPhoneOtp(phone: string, otp: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL'): { success: boolean; user?: User; message?: string } {
     const cleanPhone = phone.replace(/[^0-9+]/g, '').replace(/^\+84/, '0').replace(/^84/, '0');
     const key = `chickenfun_otp_${cleanPhone}`;
     const raw = localStorage.getItem(key);
@@ -155,7 +167,7 @@ export const MockStorage = {
 
     if (session.attemptsLeft <= 0) {
       localStorage.removeItem(key);
-      return { success: false, message: 'Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị vô hiệu hóa, vui lòng gửi lại mã mới' };
+      return { success: false, message: 'Bạn đã nhập sai mã OTP quá 5 lần. Mã đã bị vô hiệu hóa vì lý do bảo mật, vui lòng gửi lại mã mới' };
     }
 
     if (session.otp !== otp.trim()) {
@@ -166,6 +178,20 @@ export const MockStorage = {
       }
       localStorage.setItem(key, JSON.stringify(session));
       return { success: false, message: `Mã OTP không chính xác. Bạn còn ${session.attemptsLeft} lần thử` };
+    }
+
+    // Success! Remove session to prevent replay attack
+    localStorage.removeItem(key);
+
+    // Look up or register user
+    const users = this.getUsers();
+    let found = users.find((u) => u.phone && u.phone.replace(/[^0-9]/g, '') === cleanPhone);
+
+    if (type === 'REGISTER' && found) {
+      return { success: false, message: `Số điện thoại ${cleanPhone} đã được đăng ký tài khoản. Vui lòng đăng nhập.` };
+    }
+    if (type === 'LOGIN' && !found) {
+      return { success: false, message: `Số điện thoại ${cleanPhone} chưa được đăng ký tài khoản. Vui lòng đăng ký mới.` };
     }
 
     // Success! Remove session to prevent replay

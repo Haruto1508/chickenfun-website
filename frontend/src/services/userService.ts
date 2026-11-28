@@ -28,11 +28,12 @@ export const userService = {
 
   async sendPhoneOtp(
     phone: string,
-    name?: string
+    name?: string,
+    type?: 'REGISTER' | 'LOGIN' | 'GENERAL'
   ): Promise<{ success: boolean; cooldownSeconds: number; expiresInSeconds?: number; debugOtp?: string; message: string }> {
     if (isMockEnabled()) {
       try {
-        const res = MockStorage.sendPhoneOtp(phone, name);
+        const res = MockStorage.sendPhoneOtp(phone, name, type);
         return Promise.resolve(res);
       } catch (err: any) {
         return Promise.reject(new Error(err.message || 'Không thể gửi mã OTP'));
@@ -42,7 +43,7 @@ export const userService = {
       const res = await fetch(`${API_BASE_URL}/users/auth/otp/send`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ phone, name })
+        body: JSON.stringify({ phone, name, type })
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => null);
@@ -52,7 +53,7 @@ export const userService = {
     } catch (err: any) {
       console.warn('API error sending OTP, falling back to mock OTP:', err);
       try {
-        return MockStorage.sendPhoneOtp(phone, name);
+        return MockStorage.sendPhoneOtp(phone, name, type);
       } catch (mockErr: any) {
         throw new Error(mockErr.message || err.message || 'Không thể gửi mã OTP');
       }
@@ -62,16 +63,17 @@ export const userService = {
   async verifyPhoneOtp(
     phone: string,
     otp: string,
-    name?: string
+    name?: string,
+    type?: 'REGISTER' | 'LOGIN' | 'GENERAL'
   ): Promise<{ success: boolean; user?: User; message?: string }> {
     if (isMockEnabled()) {
-      return Promise.resolve(MockStorage.verifyPhoneOtp(phone, otp, name));
+      return Promise.resolve(MockStorage.verifyPhoneOtp(phone, otp, name, type));
     }
     try {
       const res = await fetch(`${API_BASE_URL}/users/auth/otp/verify`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ phone, otp, name })
+        body: JSON.stringify({ phone, otp, name, type })
       });
       if (!res.ok) {
         const errorData = await res.json().catch(() => null);
@@ -82,7 +84,7 @@ export const userService = {
       return { success: true, user };
     } catch (err: any) {
       console.warn('API error verifying OTP, checking mock OTP:', err);
-      const mockRes = MockStorage.verifyPhoneOtp(phone, otp, name);
+      const mockRes = MockStorage.verifyPhoneOtp(phone, otp, name, type);
       if (mockRes.success) {
         return mockRes;
       }

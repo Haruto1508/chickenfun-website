@@ -15,4 +15,9 @@ public class SendOtpRequestDto {
     private String phone;
 
     private String name;
+
+    /**
+     * Mục đích gửi OTP: "REGISTER" (Đăng ký) | "LOGIN" (Đăng nhập) | null (Tự do)
+     */
+    private String type;
 }
