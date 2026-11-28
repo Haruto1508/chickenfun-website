@@ -114,4 +114,31 @@ class ProductServiceTest {
         assertEquals("1 Miếng Gà Rán Giòn Cay (Mới)", updated.getName().getVi());
         assertEquals(BigDecimal.valueOf(40000), updated.getPrice());
     }
+
+    @Test
+    @DisplayName("6. Lấy danh sách món ăn phân trang trả về PageResponse với status 200")
+    void testGetAllProductsPaged_Success() {
+        org.springframework.data.domain.Page<Product> pagedProducts = new org.springframework.data.domain.PageImpl<>(
+                List.of(product),
+                org.springframework.data.domain.PageRequest.of(0, 8),
+                1
+        );
+
+        when(productRepository.findAll(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(pagedProducts);
+
+        com.chickenfun.product.dto.PageResponse<ProductResponseDto> result = productService.getAllProductsPaged(
+                null,
+                org.springframework.data.domain.PageRequest.of(0, 8)
+        );
+
+        assertNotNull(result);
+        assertEquals(200, result.getStatus(), "Status code phải là 200 OK");
+        assertEquals("Success", result.getMessage());
+        assertEquals(1, result.getContent().size());
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertEquals(0, result.getPage());
+        assertEquals(1, result.getPageNumber());
+    }
 }

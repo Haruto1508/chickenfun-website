@@ -1,9 +1,9 @@
 package com.chickenfun.order.controller;
 
 import com.chickenfun.order.dto.OrderDto;
+import com.chickenfun.order.dto.PageResponse;
 import com.chickenfun.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -34,7 +34,7 @@ public class OrderController {
 
     @GetMapping("/paged")
     @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
-    public ResponseEntity<Page<OrderDto>> getOrdersPaged(
+    public ResponseEntity<PageResponse<OrderDto>> getOrdersPaged(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);

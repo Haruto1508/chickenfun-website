@@ -36,9 +36,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<OrderDto> getAllOrdersPaged(Pageable pageable) {
-        return orderRepository.findAllByOrderByCreatedAtDesc(pageable)
-                .map(this::mapToDto);
+    public PageResponse<OrderDto> getAllOrdersPaged(Pageable pageable) {
+        Page<Order> orderPage = orderRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return PageResponse.of(orderPage.map(this::mapToDto));
     }
 
     @Override

@@ -298,4 +298,30 @@ class VoucherServiceTest {
         // Chứng minh Feign client đã cố gắng gọi để trừ điểm trước khi phát hiện thiếu điểm
         verify(userServiceClient, times(1)).updatePoints(eq("usr_an_nguyen_98"), any());
     }
+
+    @Test
+    @DisplayName("10. Lấy danh sách voucher phân trang trả về PageResponse với status 200")
+    void testGetActiveVouchersPaged_Success() {
+        org.springframework.data.domain.Page<Voucher> pagedVouchers = new org.springframework.data.domain.PageImpl<>(
+                List.of(percentVoucher),
+                org.springframework.data.domain.PageRequest.of(0, 6),
+                1
+        );
+
+        when(voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(pagedVouchers);
+
+        com.chickenfun.voucher.dto.PageResponse<VoucherResponseDto> result = voucherService.getActiveVouchersPaged(
+                org.springframework.data.domain.PageRequest.of(0, 6)
+        );
+
+        assertNotNull(result);
+        assertEquals(200, result.getStatus(), "Status code phải là 200 OK");
+        assertEquals("Success", result.getMessage());
+        assertEquals(1, result.getContent().size());
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertEquals(0, result.getPage());
+        assertEquals(1, result.getPageNumber());
+    }
 }

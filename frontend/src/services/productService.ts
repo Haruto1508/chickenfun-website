@@ -47,8 +47,10 @@ export const productService = {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
       const data = await res.json();
       return {
+        status: data.status ?? res.status ?? 200,
+        message: data.message ?? 'Success',
         content: data.content || [],
-        page: (data.number ?? 0) + 1,
+        page: data.pageNumber ?? ((data.page ?? data.number ?? 0) + 1),
         size: data.size || size,
         totalElements: data.totalElements ?? 0,
         totalPages: data.totalPages ?? 1,

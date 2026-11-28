@@ -1,9 +1,9 @@
 package com.chickenfun.product.controller;
 
+import com.chickenfun.product.dto.PageResponse;
 import com.chickenfun.product.dto.ProductResponseDto;
 import com.chickenfun.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -34,7 +34,7 @@ public class ProductController {
 
     @GetMapping("/paged")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<Page<ProductResponseDto>> getProductsPaged(
+    public ResponseEntity<PageResponse<ProductResponseDto>> getProductsPaged(
             @RequestParam(required = false) String categoryId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {

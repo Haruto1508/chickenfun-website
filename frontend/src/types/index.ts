@@ -180,8 +180,11 @@ export interface Order {
 export type AppRole = 'customer' | 'seller' | 'admin';
 
 export interface PageResponse<T> {
+  status: number; // HTTP status code (e.g. 200)
+  message?: string;
   content: T[];
-  page: number; // 1-based index
+  page: number; // 1-based index in frontend
+  pageNumber?: number; // 1-based index
   size: number;
   totalElements: number;
   totalPages: number;
@@ -197,8 +200,11 @@ export function paginate<T>(items: T[], page: number = 1, size: number = 10): Pa
   const startIndex = (safePage - 1) * safeSize;
   const content = items.slice(startIndex, startIndex + safeSize);
   return {
+    status: 200,
+    message: 'Success',
     content,
     page: safePage,
+    pageNumber: safePage,
     size: safeSize,
     totalElements,
     totalPages,

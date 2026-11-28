@@ -36,12 +36,12 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<ProductResponseDto> getAllProductsPaged(String categoryId, Pageable pageable) {
+    public PageResponse<ProductResponseDto> getAllProductsPaged(String categoryId, Pageable pageable) {
         Page<Product> page = (categoryId != null && !categoryId.isBlank())
                 ? productRepository.findByCategoryId(categoryId, pageable)
                 : productRepository.findAll(pageable);
 
-        return page.map(this::mapToDto);
+        return PageResponse.of(page.map(this::mapToDto));
     }
 
     @Override

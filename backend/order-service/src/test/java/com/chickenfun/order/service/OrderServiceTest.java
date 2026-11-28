@@ -156,4 +156,41 @@ class OrderServiceTest {
                 orderService.updateOrderStatus("ord_test_01", "INVALID_STATUS"));
         assertEquals(ErrorCode.ORDER_STATUS_INVALID, ex.getErrorCode(), "Phải từ chối trạng thái không nằm trong danh mục");
     }
+
+    @Test
+    @DisplayName("7. Lấy danh sách đơn hàng có phân trang trả về PageResponse với status 200")
+    void testGetAllOrdersPaged_Success() {
+        Order sampleOrder = Order.builder()
+                .id("ord_test_01")
+                .publicId("ord_test_pub_01")
+                .customerName("Nguyen Van An")
+                .status("PENDING")
+                .totalAmount(BigDecimal.valueOf(87000))
+                .build();
+
+        org.springframework.data.domain.Page<Order> pagedOrders = new org.springframework.data.domain.PageImpl<>(
+                List.of(sampleOrder),
+                org.springframework.data.domain.PageRequest.of(0, 10),
+                1
+        );
+
+        when(orderRepository.findAllByOrderByCreatedAtDesc(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(pagedOrders);
+
+        com.chickenfun.order.dto.PageResponse<OrderDto> result = orderService.getAllOrdersPaged(
+                org.springframework.data.domain.PageRequest.of(0, 10)
+        );
+
+        assertNotNull(result);
+        assertEquals(200, result.getStatus(), "Status code phải là 200 OK");
+        assertEquals("Success", result.getMessage());
+        assertEquals(1, result.getContent().size());
+        assertEquals("ord_test_01", result.getContent().get(0).getId());
+        assertEquals(1, result.getTotalElements());
+        assertEquals(1, result.getTotalPages());
+        assertEquals(0, result.getPage());
+        assertEquals(1, result.getPageNumber());
+        assertTrue(result.isFirst());
+        assertTrue(result.isLast());
+    }
 }

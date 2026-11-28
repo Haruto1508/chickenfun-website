@@ -1,13 +1,9 @@
 package com.chickenfun.voucher.controller;
 
-import com.chickenfun.voucher.dto.RedeemVoucherRequestDto;
-import com.chickenfun.voucher.dto.ValidateVoucherRequestDto;
-import com.chickenfun.voucher.dto.ValidateVoucherResponseDto;
-import com.chickenfun.voucher.dto.VoucherResponseDto;
+import com.chickenfun.voucher.dto.*;
 import com.chickenfun.voucher.service.VoucherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -38,7 +34,7 @@ public class VoucherController {
 
     @GetMapping("/paged")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<Page<VoucherResponseDto>> getActiveVouchersPaged(
+    public ResponseEntity<PageResponse<VoucherResponseDto>> getActiveVouchersPaged(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);
@@ -59,7 +55,7 @@ public class VoucherController {
 
     @GetMapping("/all/paged")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Page<VoucherResponseDto>> getAllVouchersPaged(
+    public ResponseEntity<PageResponse<VoucherResponseDto>> getAllVouchersPaged(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
         Pageable pageable = PageRequest.of(page, size);

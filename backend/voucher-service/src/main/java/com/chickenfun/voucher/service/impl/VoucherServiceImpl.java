@@ -40,9 +40,9 @@ public class VoucherServiceImpl implements VoucherService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<VoucherResponseDto> getActiveVouchersPaged(Pageable pageable) {
-        return voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(pageable)
-                .map(this::mapToDto);
+    public PageResponse<VoucherResponseDto> getActiveVouchersPaged(Pageable pageable) {
+        Page<Voucher> voucherPage = voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(pageable);
+        return PageResponse.of(voucherPage.map(this::mapToDto));
     }
 
     @Override
@@ -55,9 +55,9 @@ public class VoucherServiceImpl implements VoucherService {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<VoucherResponseDto> getAllVouchersPaged(Pageable pageable) {
-        return voucherRepository.findAllByOrderByCreatedAtDesc(pageable)
-                .map(this::mapToDto);
+    public PageResponse<VoucherResponseDto> getAllVouchersPaged(Pageable pageable) {
+        Page<Voucher> voucherPage = voucherRepository.findAllByOrderByCreatedAtDesc(pageable);
+        return PageResponse.of(voucherPage.map(this::mapToDto));
     }
 
     @Override

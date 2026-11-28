@@ -216,4 +216,16 @@ class UserServiceTest {
         assertEquals("0999888777", updated.getPhone());
         assertEquals("Toa Landmark 81", updated.getAddress());
     }
+
+    @Test
+    @DisplayName("7. Kiểm tra PageResponse khởi tạo chuẩn với status 200 và dữ liệu phân trang")
+    void testPageResponse_Structure() {
+        com.chickenfun.user.dto.PageResponse<String> emptyResponse = com.chickenfun.user.dto.PageResponse.empty(200, "Success");
+        assertNotNull(emptyResponse);
+        assertEquals(200, emptyResponse.getStatus());
+        assertEquals("Success", emptyResponse.getMessage());
+        assertTrue(emptyResponse.getContent().isEmpty());
+        assertEquals(0, emptyResponse.getTotalElements());
+        assertEquals(1, emptyResponse.getPageNumber());
+    }
 }
