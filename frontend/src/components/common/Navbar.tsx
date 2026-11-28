@@ -40,11 +40,39 @@ export const Navbar: React.FC = () => {
     goToVouchers,
     goToLogin,
     goToRegister,
-    logout
+    logout,
+    orders,
+    activeOrder,
+    setActiveOrder
   } = useStore();
 
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // Tìm đơn hàng mới nhất của khách hàng (hoặc phiên hiện tại)
+  const recentOrder = activeOrder || (
+    currentUser
+      ? orders.find((o) => o.userPublicId === currentUser.publicId && o.status !== 'CANCELLED')
+      : orders.find((o) => o.status !== 'CANCELLED')
+  );
+
+  const getOrderStatusLabel = (status: string) => {
+    switch (status) {
+      case 'PENDING': return 'Tiếp nhận';
+      case 'PREPARING': return 'Đang chiên';
+      case 'READY': return 'Đóng gói xong';
+      case 'DELIVERING': return 'Đang giao';
+      case 'COMPLETED': return 'Hoàn tất';
+      default: return status;
+    }
+  };
+
+  const handleViewRecentOrder = () => {
+    if (recentOrder) {
+      setActiveOrder(recentOrder);
+      setCustomerView('order_success');
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -149,6 +177,42 @@ export const Navbar: React.FC = () => {
               <Ticket className="w-3.5 h-3.5" />
               <span>Kho Voucher</span>
             </button>
+
+            {/* Quick Access to Newly Placed / Active Order (Desktop) */}
+            {recentOrder && (
+              <button
+                type="button"
+                onClick={handleViewRecentOrder}
+                className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 border shadow-2xs ${
+                  customerView === 'order_success' && activeOrder?.id === recentOrder.id
+                    ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
+                    : 'bg-white hover:bg-amber-50/60 text-stone-800 border-stone-200 hover:border-amber-300'
+                }`}
+                title={`Xem tiến trình đơn hàng mới: ${recentOrder.orderNumber}`}
+              >
+                <span className="relative flex h-2 w-2 shrink-0">
+                  {recentOrder.status !== 'COMPLETED' && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                  )}
+                  <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                    recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
+                  }`} />
+                </span>
+                <Package className="w-3.5 h-3.5 text-[#D9383A]" />
+                <span className="font-mono text-[11px] font-black">{recentOrder.orderNumber}</span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold uppercase tracking-tight ${
+                  recentOrder.status === 'DELIVERING'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : recentOrder.status === 'READY'
+                    ? 'bg-blue-100 text-blue-800'
+                    : recentOrder.status === 'COMPLETED'
+                    ? 'bg-stone-100 text-stone-700'
+                    : 'bg-amber-100 text-amber-900'
+                }`}>
+                  {getOrderStatusLabel(recentOrder.status)}
+                </span>
+              </button>
+            )}
           </nav>
         )}
 
@@ -315,6 +379,31 @@ export const Navbar: React.FC = () => {
               </option>
             </select>
           </div>
+
+          {/* Quick Access to Newly Placed / Active Order (Mobile) */}
+          {role === 'customer' && recentOrder && (
+            <button
+              type="button"
+              onClick={handleViewRecentOrder}
+              className={`md:hidden cursor-pointer relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition border shadow-2xs ${
+                customerView === 'order_success' && activeOrder?.id === recentOrder.id
+                  ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
+                  : 'bg-white hover:bg-stone-50 text-stone-800 border-stone-200'
+              }`}
+              title={`Theo dõi đơn hàng ${recentOrder.orderNumber}`}
+            >
+              <span className="relative flex h-2 w-2 shrink-0">
+                {recentOrder.status !== 'COMPLETED' && (
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                )}
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${
+                  recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
+                }`} />
+              </span>
+              <Package className="w-3.5 h-3.5 text-[#D9383A]" />
+              <span className="text-[11px] font-black font-mono">Đơn mới</span>
+            </button>
+          )}
 
           {/* Dedicated Cart Trigger */}
           {role === 'customer' && (
