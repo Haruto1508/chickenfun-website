@@ -149,30 +149,6 @@ export const Navbar: React.FC = () => {
               <Ticket className="w-3.5 h-3.5" />
               <span>Kho Voucher</span>
             </button>
-
-            <button
-              type="button"
-              onClick={goToAddresses}
-              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'profile' && profileInitialTab === 'addresses'
-                ? 'bg-red-50 text-[#D9383A]'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                }`}
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              <span>Sổ địa chỉ</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={goToOrderHistory}
-              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'order_history'
-                ? 'bg-red-50 text-[#D9383A]'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
-                }`}
-            >
-              <Package className="w-3.5 h-3.5" />
-              <span>Đơn hàng</span>
-            </button>
           </nav>
         )}
 
@@ -290,16 +266,6 @@ export const Navbar: React.FC = () => {
               >
                 <Ticket className="w-3.5 h-3.5 text-stone-400" />
                 <span>Voucher</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={goToAddresses}
-                className="hidden sm:inline-flex md:hidden cursor-pointer items-center gap-1 text-xs font-bold text-stone-600 hover:text-[#D9383A] px-2.5 py-1.5 rounded-xl border border-stone-200 transition"
-                title="Sổ địa chỉ"
-              >
-                <MapPin className="w-3.5 h-3.5 text-stone-400" />
-                <span>Địa chỉ</span>
               </button>
 
               {/* Login & Register Buttons */}
