@@ -23,7 +23,8 @@ import {
   X
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { AddressLabel } from '../../types';
+import { AddressLabel, DeliveryAddress } from '../../types';
+import { ConfirmModal } from '../common/ConfirmModal';
 
 export const UserProfilePage: React.FC = () => {
   const { t } = useTranslation();
@@ -74,6 +75,7 @@ export const UserProfilePage: React.FC = () => {
   const [newCity, setNewCity] = useState<string>('TP. Hồ Chí Minh');
   const [newLabel, setNewLabel] = useState<AddressLabel>('HOME');
   const [isDefaultNew, setIsDefaultNew] = useState<boolean>(false);
+  const [addressToDelete, setAddressToDelete] = useState<DeliveryAddress | null>(null);
 
   const handleDemoLogin = () => {
     loginWithGoogle(
@@ -673,7 +675,7 @@ export const UserProfilePage: React.FC = () => {
 
                         <button
                           type="button"
-                          onClick={() => deleteSavedAddress(addr.id)}
+                          onClick={() => setAddressToDelete(addr)}
                           className="cursor-pointer p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition"
                           title={t('address.deleteAddress')}
                         >
@@ -961,6 +963,36 @@ export const UserProfilePage: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Confirmation Modal for Address Deletion */}
+      <ConfirmModal
+        isOpen={!!addressToDelete}
+        title="Xác nhận xóa địa chỉ"
+        variant="danger"
+        confirmText="Xóa địa chỉ"
+        cancelText="Giữ lại"
+        message={
+          addressToDelete ? (
+            <div className="space-y-2">
+              <p>Bạn có chắc chắn muốn xóa địa chỉ nhận hàng này không?</p>
+              <div className="bg-white p-3 rounded-xl border border-stone-200 text-xs text-stone-700">
+                <span className="font-bold text-stone-900 block">{addressToDelete.recipientName} ({addressToDelete.phoneNumber})</span>
+                <p className="text-stone-500 mt-0.5">{addressToDelete.addressLine}, {addressToDelete.ward}, {addressToDelete.district}, {addressToDelete.city}</p>
+              </div>
+              <p className="text-[11px] text-red-600 font-medium">
+                ⚠️ Địa chỉ bị xóa sẽ không thể khôi phục lại.
+              </p>
+            </div>
+          ) : ''
+        }
+        onConfirm={() => {
+          if (addressToDelete) {
+            deleteSavedAddress(addressToDelete.id);
+            setAddressToDelete(null);
+          }
+        }}
+        onCancel={() => setAddressToDelete(null)}
+      />
     </div>
   );
 };

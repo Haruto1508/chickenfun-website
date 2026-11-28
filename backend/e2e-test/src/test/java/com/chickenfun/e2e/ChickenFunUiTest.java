@@ -72,6 +72,8 @@ public class ChickenFunUiTest {
     @AfterEach
     void tearDown() {
         if (driver != null) {
+            // Tạm dừng 1.5 giây để bạn kịp nhìn thấy giao diện trước khi tự động đóng
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
             driver.quit();
         }
     }

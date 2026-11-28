@@ -9,6 +9,8 @@ import {
   Ticket
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { Voucher } from '../../types';
 
 export const VoucherShopPage: React.FC = () => {
   const { t } = useTranslation();
@@ -28,6 +30,14 @@ export const VoucherShopPage: React.FC = () => {
   } = useStore();
 
   const [filterType, setFilterType] = useState<'all' | 'free' | 'points'>('all');
+  const [voucherToRedeem, setVoucherToRedeem] = useState<Voucher | null>(null);
+
+  const handleConfirmRedeem = () => {
+    if (voucherToRedeem) {
+      redeemVoucher(voucherToRedeem.code);
+      setVoucherToRedeem(null);
+    }
+  };
 
   const safeVouchers = vouchers || [];
   const filteredVouchers = safeVouchers.filter((v) => {
@@ -257,7 +267,7 @@ export const VoucherShopPage: React.FC = () => {
                 {voucher.pointsCost > 0 && (
                   <button
                     type="button"
-                    onClick={() => redeemVoucher(voucher.code)}
+                    onClick={() => setVoucherToRedeem(voucher)}
                     disabled={!canAfford}
                     className="cursor-pointer flex-1 py-2 px-3 rounded-lg border border-amber-300 text-amber-900 bg-amber-50/70 hover:bg-amber-100 text-xs font-bold transition disabled:opacity-40 text-center"
                   >
@@ -315,6 +325,33 @@ export const VoucherShopPage: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Confirmation Modal for Voucher Redemption */}
+      <ConfirmModal
+        isOpen={!!voucherToRedeem}
+        title="Xác nhận đổi Voucher"
+        variant="voucher"
+        confirmText="Xác nhận đổi ngay"
+        cancelText="Để sau"
+        message={
+          voucherToRedeem ? (
+            <div className="space-y-2">
+              <p>
+                Bạn có chắc chắn muốn dùng <strong className="text-[#D9383A]">{voucherToRedeem.pointsCost.toLocaleString()} điểm</strong> ({formatCurrency(voucherToRedeem.pointsCost)}) để đổi mã giảm giá <strong className="font-mono text-stone-900">{voucherToRedeem.code}</strong>?
+              </p>
+              <div className="bg-white p-2.5 rounded-xl border border-stone-200 text-xs text-stone-600">
+                <span className="font-bold text-stone-800">{getLocalizedText(voucherToRedeem.title)}</span>
+                <p className="text-[11px] text-stone-500 mt-0.5">{getLocalizedText(voucherToRedeem.description)}</p>
+              </div>
+              <p className="text-[11px] text-stone-500">
+                Điểm thưởng sẽ được trừ trực tiếp vào ví sau khi bạn xác nhận.
+              </p>
+            </div>
+          ) : ''
+        }
+        onConfirm={handleConfirmRedeem}
+        onCancel={() => setVoucherToRedeem(null)}
+      />
     </div>
   );
 };

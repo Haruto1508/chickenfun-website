@@ -14,6 +14,8 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { CartItem } from '../../types';
 
 export const CartPage: React.FC = () => {
   const { t } = useTranslation();
@@ -46,6 +48,8 @@ export const CartPage: React.FC = () => {
 
   const [voucherInput, setVoucherInput] = useState<string>('');
   const [usePoints, setUsePoints] = useState<boolean>(pointsToUse > 0);
+  const [isClearCartConfirmOpen, setIsClearCartConfirmOpen] = useState<boolean>(false);
+  const [itemToRemove, setItemToRemove] = useState<CartItem | null>(null);
 
   const FREE_SHIPPING_THRESHOLD = 200000;
   const remainingForFreeShip = Math.max(0, FREE_SHIPPING_THRESHOLD - cartSubtotal);
@@ -112,7 +116,7 @@ export const CartPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={clearCart}
+          onClick={() => setIsClearCartConfirmOpen(true)}
           className="cursor-pointer self-start sm:self-auto text-xs font-bold text-stone-400 hover:text-red-600 flex items-center gap-1.5 transition"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -252,7 +256,7 @@ export const CartPage: React.FC = () => {
                   {/* Delete Button */}
                   <button
                     type="button"
-                    onClick={() => removeFromCart(item.cartItemId)}
+                    onClick={() => setItemToRemove(item)}
                     className="cursor-pointer p-2 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
                     title="Xóa món khỏi giỏ"
                   >
@@ -459,6 +463,53 @@ export const CartPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Confirmation Modal: Clear Entire Cart */}
+      <ConfirmModal
+        isOpen={isClearCartConfirmOpen}
+        title="Xác nhận xóa giỏ hàng"
+        variant="danger"
+        confirmText="Xóa tất cả món"
+        cancelText="Giữ lại"
+        message={
+          <div className="space-y-1">
+            <p>Bạn có chắc chắn muốn xóa toàn bộ món ăn trong giỏ hàng không?</p>
+            <p className="text-[11px] text-stone-500">
+              Giỏ hàng sẽ được làm trống và các mã voucher đã chọn sẽ được gỡ bỏ.
+            </p>
+          </div>
+        }
+        onConfirm={() => {
+          clearCart();
+          setIsClearCartConfirmOpen(false);
+        }}
+        onCancel={() => setIsClearCartConfirmOpen(false)}
+      />
+
+      {/* Confirmation Modal: Remove Single Cart Item */}
+      <ConfirmModal
+        isOpen={!!itemToRemove}
+        title="Xác nhận xóa món"
+        variant="danger"
+        confirmText="Xóa món này"
+        cancelText="Giữ lại"
+        message={
+          itemToRemove ? (
+            <div className="space-y-1">
+              <p>
+                Bạn có chắc chắn muốn bỏ món <strong className="text-stone-900">{getLocalizedText(itemToRemove.product.name)}</strong> ({itemToRemove.quantity} phần) khỏi giỏ hàng?
+              </p>
+            </div>
+          ) : ''
+        }
+        onConfirm={() => {
+          if (itemToRemove) {
+            removeFromCart(itemToRemove.cartItemId);
+            setItemToRemove(null);
+          }
+        }}
+        onCancel={() => setItemToRemove(null)}
+      />
     </div>
   );
 };

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { Order, OrderStatus, Product } from '../../types';
+import { ConfirmModal } from '../common/ConfirmModal';
 import { MockStorage } from '../../mock/mockStorage';
 import { CurrencyInput } from '../common/CurrencyInput';
 
@@ -68,10 +69,20 @@ export const AdminDashboard: React.FC = () => {
     CANCELLED: null
   };
 
-  const handleAdvanceStatus = async (order: Order) => {
+  const [statusConfirm, setStatusConfirm] = useState<{ order: Order; nextStatus: OrderStatus } | null>(null);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState<boolean>(false);
+
+  const handlePromptAdvanceStatus = (order: Order) => {
     const next = nextStatusMap[order.status];
     if (next) {
-      await updateOrderStatus(order.id, next);
+      setStatusConfirm({ order, nextStatus: next });
+    }
+  };
+
+  const handleConfirmAdvanceStatus = async () => {
+    if (statusConfirm) {
+      await updateOrderStatus(statusConfirm.order.id, statusConfirm.nextStatus);
+      setStatusConfirm(null);
     }
   };
 
@@ -326,7 +337,7 @@ export const AdminDashboard: React.FC = () => {
                       <td className="p-3.5 text-right">
                         {canAdvance && (
                           <button
-                            onClick={() => handleAdvanceStatus(order)}
+                            onClick={() => handlePromptAdvanceStatus(order)}
                             className="cursor-pointer px-3 py-1.5 bg-[#FAF7F2] hover:bg-[#D9383A] text-[#1F1D1A] hover:text-white border border-[#EFE9DE] font-bold rounded-xl text-[11px] transition shadow-2xs"
                           >
                             {t('admin.advanceStatus')} →
@@ -566,7 +577,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
 
             <button
-              onClick={handleResetMockData}
+              onClick={() => setResetConfirmOpen(true)}
               className="cursor-pointer flex items-center justify-center gap-2 w-full py-3 bg-[#FAF7F2] hover:bg-[#F5F1E9] text-[#736B63] hover:text-[#1F1D1A] font-bold rounded-2xl text-xs transition border border-[#EFE9DE]"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -815,6 +826,47 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Confirmation Modal: Advance Order Status */}
+      <ConfirmModal
+        isOpen={!!statusConfirm}
+        title="Xác nhận cập nhật trạng thái đơn"
+        variant="primary"
+        confirmText="Xác nhận chuyển"
+        cancelText="Hủy"
+        message={
+          statusConfirm ? (
+            <div className="space-y-1.5">
+              <p>
+                Bạn có chắc chắn muốn chuyển trạng thái đơn hàng <strong className="font-mono text-stone-900">{statusConfirm.order.orderNumber}</strong>?
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-stone-100 text-stone-700">
+                  {statusConfirm.order.status}
+                </span>
+                <span>➔</span>
+                <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#D9383A] text-white">
+                  {statusConfirm.nextStatus}
+                </span>
+              </div>
+            </div>
+          ) : ''
+        }
+        onConfirm={handleConfirmAdvanceStatus}
+        onCancel={() => setStatusConfirm(null)}
+      />
+
+      {/* Confirmation Modal: Reset Mock Data */}
+      <ConfirmModal
+        isOpen={resetConfirmOpen}
+        title="Xác nhận đặt lại dữ liệu"
+        variant="warning"
+        confirmText="Khôi phục ngay"
+        cancelText="Hủy bỏ"
+        message="Hành động này sẽ khôi phục toàn bộ thực đơn, tài khoản và đơn hàng mẫu về trạng thái gốc của hệ thống. Bạn có chắc chắn muốn tiếp tục?"
+        onConfirm={handleResetMockData}
+        onCancel={() => setResetConfirmOpen(false)}
+      />
     </div>
   );
 };
