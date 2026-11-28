@@ -19,7 +19,7 @@ export const Footer: React.FC = () => {
                 goToHome();
               }}
               className="flex items-center gap-2.5 cursor-pointer select-none group"
-              title="Về trang chủ ChickenFun"
+              title={t('nav.backToHome')}
             >
               <div className="w-8 h-8 rounded-lg bg-[#D9383A] text-white flex items-center justify-center font-black text-xs tracking-wider shadow-sm group-hover:bg-[#c42f31] transition">
                 CF
@@ -123,7 +123,7 @@ export const Footer: React.FC = () => {
         <div className="pt-8 border-t border-stone-800/80 text-center text-xs text-stone-500 flex flex-col sm:flex-row items-center justify-between gap-3">
           <span>{t('footer.copyright')}</span>
           <span className="text-stone-400 font-mono text-[11px]">
-            ChickenFun Fast-Casual Dining Platform
+            {t('footer.platformSubtitle')}
           </span>
         </div>
       </div>

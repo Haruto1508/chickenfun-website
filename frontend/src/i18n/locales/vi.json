@@ -3,6 +3,7 @@
     "name": "ChickenFun",
     "tagline": "Gà Rán Giòn Vui Vẻ Chuẩn Vị Jollibee",
     "deliveryHotline": "Hotline đặt gà: 1900 1533",
+    "topBarPerk": "Tích điểm ẩm thực: 100 pt = 100 đ • Hoàn 5% mỗi đơn",
     "mockModeActive": "Đang chạy chế độ Mock Data",
     "liveApiActive": "Đang kết nối Backend Microservices",
     "toggleMock": "Bật/Tắt Mock Data"
@@ -16,8 +17,24 @@
     "search": "Tìm món gà, combo, mì Ý, burger...",
     "allCategories": "Tất cả món",
     "pointsBalance": "Điểm:",
-    "login": "Đăng nhập Google",
-    "profile": "Tài khoản"
+    "login": "Đăng nhập",
+    "loginGoogle": "Đăng nhập Google",
+    "loginTitle": "Đăng nhập tài khoản",
+    "loginShort": "Đăng nhập",
+    "register": "Đăng ký",
+    "registerTitle": "Đăng ký tài khoản mới",
+    "profile": "Tài khoản",
+    "backToHome": "Về trang chủ ChickenFun",
+    "menu": "Thực đơn",
+    "vouchers": "Kho Voucher",
+    "addresses": "Sổ địa chỉ nhận hàng",
+    "vouchersHub": "Kho voucher ưu đãi",
+    "accountInfo": "Thông tin tài khoản",
+    "recentOrder": "Đơn mới",
+    "trackOrderTitle": "Xem tiến trình đơn hàng mới: {{orderNumber}}",
+    "trackMobileOrderTitle": "Theo dõi đơn hàng {{orderNumber}}",
+    "pointsWalletLabel": "Ví điểm:",
+    "orders": "Đơn hàng"
   },
   "auth": {
     "loginTitle": "Đăng Nhập Tài Khoản Google",
@@ -392,6 +409,7 @@
     "backendTech": "Backend: Java 21 Spring Boot Microservices",
     "dbTech": "Database: PostgreSQL 16 + JPA Hibernate",
     "mockTech": "Mock Data: Chuyển đổi linh hoạt qua Env & Runtime",
-    "copyright": "© 2026 ChickenFun Restaurant. Lấy cảm hứng từ phong cách ẩm thực vui tươi Jollibee. Hỗ trợ i18n đa ngôn ngữ."
+    "copyright": "© 2026 ChickenFun Restaurant. Lấy cảm hứng từ phong cách ẩm thực vui tươi Jollibee. Hỗ trợ i18n đa ngôn ngữ.",
+    "platformSubtitle": "Nền Tảng Ẩm Thực Fast-Casual ChickenFun"
   }
 }

@@ -3,6 +3,7 @@
     "name": "ChickenFun",
     "tagline": "졸리비 스타일 바삭한 치킨조이 전문점",
     "deliveryHotline": "치킨 배달 핫라인: 1900 1533",
+    "topBarPerk": "포인트 혜택: 100 pt = 100 VND • 결제금액 5% 즉시 적립",
     "mockModeActive": "목(Mock) 데이터 모드 실행 중",
     "liveApiActive": "스프링 부트 마이크로서비스 연결됨",
     "toggleMock": "목 데이터 전환"
@@ -16,8 +17,24 @@
     "search": "치킨, 콤보, 스파게티, 버거 검색...",
     "allCategories": "전체 메뉴",
     "pointsBalance": "포인트:",
-    "login": "구글 로그인",
-    "profile": "내 정보"
+    "login": "로그인",
+    "loginGoogle": "구글 로그인",
+    "loginTitle": "계정 로그인",
+    "loginShort": "로그인",
+    "register": "회원가입",
+    "registerTitle": "새 계정 만들기",
+    "profile": "내 정보",
+    "backToHome": "ChickenFun 홈으로 이동",
+    "menu": "메뉴",
+    "vouchers": "쿠폰함",
+    "addresses": "배달 주소록",
+    "vouchersHub": "할인 쿠폰함",
+    "accountInfo": "계정 정보",
+    "recentOrder": "진행중 주문",
+    "trackOrderTitle": "최근 주문 진행상태 확인: {{orderNumber}}",
+    "trackMobileOrderTitle": "주문 배달 조회: {{orderNumber}}",
+    "pointsWalletLabel": "포인트 지갑:",
+    "orders": "주문"
   },
   "auth": {
     "loginTitle": "Google 계정 로그인",
@@ -392,6 +409,7 @@
     "backendTech": "Backend: Java 21 Spring Boot Microservices",
     "dbTech": "Database: PostgreSQL 16 + JPA Hibernate",
     "mockTech": "Mock Data: 환경변수 및 런타임 간편 전환",
-    "copyright": "© 2026 ChickenFun Restaurant. 졸리비의 즐거운 맛을 담은 레스토랑. 다국어 i18n 완벽 지원."
+    "copyright": "© 2026 ChickenFun Restaurant. 졸리비의 즐거운 맛을 담은 레스토랑. 다국어 i18n 완벽 지원.",
+    "platformSubtitle": "ChickenFun 패스트 캐주얼 다이닝 플랫폼"
   }
 }

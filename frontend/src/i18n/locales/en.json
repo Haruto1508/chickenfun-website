@@ -3,6 +3,7 @@
     "name": "ChickenFun",
     "tagline": "Jollibee-Inspired Crispy Joy Fried Chicken",
     "deliveryHotline": "Chicken Delivery Hotline: 1900 1533",
+    "topBarPerk": "Loyalty perks: 100 pt = 100 VND • 5% cashback on every order",
     "mockModeActive": "Running in Mock Data Mode",
     "liveApiActive": "Connected to Spring Boot Microservices",
     "toggleMock": "Toggle Mock Data"
@@ -16,8 +17,24 @@
     "search": "Search chicken, combos, jolly spaghetti, burgers...",
     "allCategories": "All Menu",
     "pointsBalance": "Pts:",
-    "login": "Sign in with Google",
-    "profile": "Profile"
+    "login": "Sign In",
+    "loginGoogle": "Sign in with Google",
+    "loginTitle": "Sign In to Your Account",
+    "loginShort": "Sign In",
+    "register": "Sign Up",
+    "registerTitle": "Create a new account",
+    "profile": "Profile",
+    "backToHome": "Go to ChickenFun Home",
+    "menu": "Menu",
+    "vouchers": "Vouchers",
+    "addresses": "Saved Addresses",
+    "vouchersHub": "Voucher Rewards",
+    "accountInfo": "Account Details",
+    "recentOrder": "Active Order",
+    "trackOrderTitle": "Track latest order: {{orderNumber}}",
+    "trackMobileOrderTitle": "Track order {{orderNumber}}",
+    "pointsWalletLabel": "Points Wallet:",
+    "orders": "Orders"
   },
   "auth": {
     "loginTitle": "Sign In with Google",
@@ -392,6 +409,7 @@
     "backendTech": "Backend: Java 21 Spring Boot Microservices",
     "dbTech": "Database: PostgreSQL 16 + JPA Hibernate",
     "mockTech": "Mock Data: Seamless toggle via Env & Runtime",
-    "copyright": "© 2026 ChickenFun Restaurant. Inspired by the joyful Jollibee experience. Full i18n support."
+    "copyright": "© 2026 ChickenFun Restaurant. Inspired by the joyful Jollibee experience. Full i18n support.",
+    "platformSubtitle": "ChickenFun Fast-Casual Dining Platform"
   }
 }

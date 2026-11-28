@@ -58,11 +58,12 @@ export const Navbar: React.FC = () => {
 
   const getOrderStatusLabel = (status: string) => {
     switch (status) {
-      case 'PENDING': return 'Tiếp nhận';
-      case 'PREPARING': return 'Đang chiên';
-      case 'READY': return 'Đóng gói xong';
-      case 'DELIVERING': return 'Đang giao';
-      case 'COMPLETED': return 'Hoàn tất';
+      case 'PENDING': return t('status.PENDING');
+      case 'PREPARING': return t('status.PREPARING');
+      case 'READY': return t('status.READY');
+      case 'DELIVERING': return t('status.DELIVERING');
+      case 'COMPLETED': return t('status.COMPLETED');
+      case 'CANCELLED': return t('status.CANCELLED');
       default: return status;
     }
   };
@@ -100,7 +101,7 @@ export const Navbar: React.FC = () => {
           </span>
           <span className="text-stone-300">|</span>
           <span className="hidden sm:inline font-medium text-stone-500">
-            Tích điểm ẩm thực: 100 pt = 100 đ • Hoàn 5% mỗi đơn
+            {t('app.topBarPerk')}
           </span>
         </div>
 
@@ -130,7 +131,7 @@ export const Navbar: React.FC = () => {
             goToHome();
           }}
           className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group shrink-0"
-          title="Về trang chủ ChickenFun"
+          title={t('nav.backToHome')}
         >
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#D9383A] text-white flex items-center justify-center font-black text-xs sm:text-sm tracking-wider shadow-sm group-hover:bg-[#c42f31] transition">
             CF
@@ -163,7 +164,7 @@ export const Navbar: React.FC = () => {
                 }`}
             >
               <Utensils className="w-3.5 h-3.5" />
-              <span>Thực đơn</span>
+              <span>{t('nav.menu')}</span>
             </button>
 
             <button
@@ -175,7 +176,7 @@ export const Navbar: React.FC = () => {
                 }`}
             >
               <Ticket className="w-3.5 h-3.5" />
-              <span>Kho Voucher</span>
+              <span>{t('nav.vouchers')}</span>
             </button>
 
             {/* Quick Access to Newly Placed / Active Order (Desktop) */}
@@ -188,7 +189,7 @@ export const Navbar: React.FC = () => {
                     ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
                     : 'bg-white hover:bg-amber-50/60 text-stone-800 border-stone-200 hover:border-amber-300'
                 }`}
-                title={`Xem tiến trình đơn hàng mới: ${recentOrder.orderNumber}`}
+                title={t('nav.trackOrderTitle', { orderNumber: recentOrder.orderNumber })}
               >
                 <span className="relative flex h-2 w-2 shrink-0">
                   {recentOrder.status !== 'COMPLETED' && (
@@ -249,7 +250,7 @@ export const Navbar: React.FC = () => {
                     <p className="text-xs font-black text-stone-900 truncate">{currentUser.name}</p>
                     <p className="text-[10px] text-stone-400 font-mono truncate">{currentUser.email}</p>
                     <div className="mt-1.5 inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold text-amber-900">
-                      <span>Ví điểm:</span>
+                      <span>{t('nav.pointsWalletLabel')}</span>
                       <span className="font-mono font-black text-[#D9383A]">{currentUser.points.toLocaleString()} pts</span>
                     </div>
                   </div>
@@ -264,7 +265,7 @@ export const Navbar: React.FC = () => {
                       className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
                     >
                       <Package className="w-4 h-4 text-stone-400" />
-                      <span>Lịch sử mua hàng</span>
+                      <span>{t('nav.orderHistory')}</span>
                     </button>
 
                     <button
@@ -276,7 +277,7 @@ export const Navbar: React.FC = () => {
                       className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
                     >
                       <MapPin className="w-4 h-4 text-stone-400" />
-                      <span>Sổ địa chỉ nhận hàng</span>
+                      <span>{t('nav.addresses')}</span>
                     </button>
 
                     <button
@@ -288,7 +289,7 @@ export const Navbar: React.FC = () => {
                       className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
                     >
                       <Ticket className="w-4 h-4 text-stone-400" />
-                      <span>Kho voucher ưu đãi</span>
+                      <span>{t('nav.vouchersHub')}</span>
                     </button>
 
                     <button
@@ -300,7 +301,7 @@ export const Navbar: React.FC = () => {
                       className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 transition"
                     >
                       <UserIcon className="w-4 h-4 text-stone-400" />
-                      <span>Thông tin tài khoản</span>
+                      <span>{t('nav.accountInfo')}</span>
                     </button>
                   </div>
 
@@ -326,10 +327,10 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={goToVouchers}
                 className="hidden sm:inline-flex md:hidden cursor-pointer items-center gap-1 text-xs font-bold text-stone-600 hover:text-[#D9383A] px-2.5 py-1.5 rounded-xl border border-stone-200 transition"
-                title="Kho Voucher"
+                title={t('nav.vouchers')}
               >
                 <Ticket className="w-3.5 h-3.5 text-stone-400" />
-                <span>Voucher</span>
+                <span>{t('nav.vouchers')}</span>
               </button>
 
               {/* Login & Register Buttons */}
@@ -340,7 +341,7 @@ export const Navbar: React.FC = () => {
                   ? 'bg-red-50 text-[#D9383A] border-[#D9383A]'
                   : 'bg-white text-stone-800 hover:bg-stone-50 border-stone-200 hover:border-[#D9383A]'
                   }`}
-                title="Đăng nhập tài khoản"
+                title={t('nav.loginTitle')}
               >
                 <UserIcon className="w-3.5 h-3.5 text-[#D9383A]" />
                 <span>{t('nav.login')}</span>
@@ -353,9 +354,9 @@ export const Navbar: React.FC = () => {
                   ? 'bg-[#b82b2d] text-white ring-2 ring-red-200'
                   : 'bg-[#D9383A] hover:bg-[#c42f31] text-white'
                   }`}
-                title="Đăng ký tài khoản mới"
+                title={t('nav.registerTitle')}
               >
-                <span>Đăng ký</span>
+                <span>{t('nav.register')}</span>
               </button>
             </div>
           )}
@@ -390,7 +391,7 @@ export const Navbar: React.FC = () => {
                   ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
                   : 'bg-white hover:bg-stone-50 text-stone-800 border-stone-200'
               }`}
-              title={`Theo dõi đơn hàng ${recentOrder.orderNumber}`}
+              title={t('nav.trackMobileOrderTitle', { orderNumber: recentOrder.orderNumber })}
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 {recentOrder.status !== 'COMPLETED' && (
@@ -401,7 +402,7 @@ export const Navbar: React.FC = () => {
                 }`} />
               </span>
               <Package className="w-3.5 h-3.5 text-[#D9383A]" />
-              <span className="text-[11px] font-black font-mono">Đơn mới</span>
+              <span className="text-[11px] font-black font-mono">{t('nav.recentOrder')}</span>
             </button>
           )}
 

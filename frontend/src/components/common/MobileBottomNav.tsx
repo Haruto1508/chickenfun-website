@@ -47,7 +47,7 @@ export const MobileBottomNav: React.FC = () => {
           }`}
         >
           <Utensils className={`w-5 h-5 transition-transform ${isMenu ? 'scale-110' : ''}`} />
-          <span className="text-[10px] tracking-tight mt-0.5">Thực đơn</span>
+          <span className="text-[10px] tracking-tight mt-0.5">{t('nav.menu')}</span>
         </button>
 
         {/* 2. Cart Tab with Badge */}
@@ -82,7 +82,7 @@ export const MobileBottomNav: React.FC = () => {
           }`}
         >
           <Package className={`w-5 h-5 transition-transform ${isOrders ? 'scale-110' : ''}`} />
-          <span className="text-[10px] tracking-tight mt-0.5">Đơn hàng</span>
+          <span className="text-[10px] tracking-tight mt-0.5">{t('nav.orders')}</span>
         </button>
 
         {/* 4. Profile / Auth Tab */}
@@ -113,7 +113,7 @@ export const MobileBottomNav: React.FC = () => {
             <UserIcon className="w-5 h-5" />
           )}
           <span className="text-[10px] tracking-tight mt-0.5">
-            {currentUser ? 'Tài khoản' : 'Đăng nhập'}
+            {currentUser ? t('nav.profile') : t('nav.loginShort')}
           </span>
         </button>
       </div>
