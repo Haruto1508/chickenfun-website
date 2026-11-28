@@ -194,12 +194,6 @@ export const MockStorage = {
       return { success: false, message: `Số điện thoại ${cleanPhone} chưa được đăng ký tài khoản. Vui lòng đăng ký mới.` };
     }
 
-    // Success! Remove session to prevent replay
-    localStorage.removeItem(key);
-
-    // Look up or register user
-    const users = this.getUsers();
-    let found = users.find((u) => u.phone && u.phone.replace(/[^0-9]/g, '') === cleanPhone);
     if (!found) {
       const newId = users.length + 1;
       const cleanName = name?.trim() || `Khách hàng ${cleanPhone.slice(0, 3)}***${cleanPhone.slice(-3)}`;
