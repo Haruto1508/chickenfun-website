@@ -11,6 +11,7 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { Voucher } from '../../types';
+import { Pagination } from '../common/Pagination';
 
 export const VoucherShopPage: React.FC = () => {
   const { t } = useTranslation();
@@ -31,6 +32,8 @@ export const VoucherShopPage: React.FC = () => {
 
   const [filterType, setFilterType] = useState<'all' | 'free' | 'points'>('all');
   const [voucherToRedeem, setVoucherToRedeem] = useState<Voucher | null>(null);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(6);
 
   const handleConfirmRedeem = () => {
     if (voucherToRedeem) {
@@ -146,7 +149,10 @@ export const VoucherShopPage: React.FC = () => {
       <div className="flex items-center gap-2">
         <button
           type="button"
-          onClick={() => setFilterType('all')}
+          onClick={() => {
+            setFilterType('all');
+            setCurrentPage(1);
+          }}
           className={`cursor-pointer px-3.5 py-1.5 rounded-lg text-xs font-bold transition border ${
             filterType === 'all'
               ? 'bg-stone-900 text-white border-stone-900'
@@ -158,7 +164,10 @@ export const VoucherShopPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setFilterType('free')}
+          onClick={() => {
+            setFilterType('free');
+            setCurrentPage(1);
+          }}
           className={`cursor-pointer px-3.5 py-1.5 rounded-lg text-xs font-bold transition border ${
             filterType === 'free'
               ? 'bg-stone-900 text-white border-stone-900'
@@ -170,7 +179,10 @@ export const VoucherShopPage: React.FC = () => {
 
         <button
           type="button"
-          onClick={() => setFilterType('points')}
+          onClick={() => {
+            setFilterType('points');
+            setCurrentPage(1);
+          }}
           className={`cursor-pointer px-3.5 py-1.5 rounded-lg text-xs font-bold transition border ${
             filterType === 'points'
               ? 'bg-stone-900 text-white border-stone-900'
@@ -199,108 +211,137 @@ export const VoucherShopPage: React.FC = () => {
             </button>
           </div>
         ) : (
-          filteredVouchers.map((voucher) => {
-          const isApplied = appliedVoucher?.code === voucher.code;
-          const canAfford = currentUser && currentUser.points >= voucher.pointsCost;
+          (() => {
+            const totalVouchers = filteredVouchers.length;
+            const totalPages = Math.ceil(totalVouchers / pageSize) || 1;
+            const safePage = Math.min(Math.max(1, currentPage), totalPages);
+            const paginatedVouchers = filteredVouchers.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-          return (
-            <div
-              key={voucher.id}
-              className={`relative bg-white rounded-2xl p-5 border transition-all duration-200 shadow-2xs hover:shadow-sm flex flex-col justify-between gap-4 ${
-                isApplied
-                  ? 'border-emerald-600 bg-emerald-50/20'
-                  : 'border-stone-200/90 hover:border-stone-400'
-              }`}
-            >
-              {/* Ticket Top Info */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-black text-xs text-[#D9383A] bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-md">
-                      {voucher.code}
-                    </span>
-                    <span className="text-[10px] text-stone-400 font-mono">
-                      {voucher.publicId}
-                    </span>
-                  </div>
+            return (
+              <>
+                {paginatedVouchers.map((voucher) => {
+                  const isApplied = appliedVoucher?.code === voucher.code;
+                  const canAfford = currentUser && currentUser.points >= voucher.pointsCost;
 
-                  {voucher.pointsCost === 0 ? (
-                    <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded">
-                      {t('voucher.freeVoucher')}
-                    </span>
-                  ) : (
-                    <span className="text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-2.5 py-0.5 rounded font-mono">
-                      {voucher.pointsCost.toLocaleString()} {t('voucher.points')}
-                    </span>
-                  )}
-                </div>
+                  return (
+                    <div
+                      key={voucher.id}
+                      className={`relative bg-white rounded-2xl p-5 border transition-all duration-200 shadow-2xs hover:shadow-sm flex flex-col justify-between gap-4 ${
+                        isApplied
+                          ? 'border-emerald-600 bg-emerald-50/20'
+                          : 'border-stone-200/90 hover:border-stone-400'
+                      }`}
+                    >
+                      {/* Ticket Top Info */}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-black text-xs text-[#D9383A] bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-md">
+                              {voucher.code}
+                            </span>
+                            <span className="text-[10px] text-stone-400 font-mono">
+                              {voucher.publicId}
+                            </span>
+                          </div>
 
-                <div>
-                  <h3 className="font-bold text-sm text-stone-900 leading-snug">
-                    {getLocalizedText(voucher.title)}
-                  </h3>
-                  <p className="text-xs text-stone-500 mt-1 leading-relaxed">
-                    {getLocalizedText(voucher.description)}
-                  </p>
-                </div>
+                          {voucher.pointsCost === 0 ? (
+                            <span className="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded">
+                              {t('voucher.freeVoucher')}
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-bold text-amber-900 bg-amber-50 border border-amber-300 px-2.5 py-0.5 rounded font-mono">
+                              {voucher.pointsCost.toLocaleString()} {t('voucher.points')}
+                            </span>
+                          )}
+                        </div>
 
-                {/* Terms & Expiry */}
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-400 pt-2 border-t border-stone-100">
-                  <span>
-                    {t('voucher.minOrder')}: <strong className="text-stone-700">{formatCurrency(voucher.minOrderAmount)}</strong>
-                  </span>
-                  {voucher.maxDiscount && (
-                    <span>
-                      • {t('voucher.maxDiscount')}: <strong className="text-stone-700">{formatCurrency(voucher.maxDiscount)}</strong>
-                    </span>
-                  )}
-                  {voucher.expiresAt && (
-                    <span className="text-stone-500 font-medium">
-                      Hạn: 31/12/2026
-                    </span>
-                  )}
-                </div>
-              </div>
+                        <div>
+                          <h3 className="font-bold text-sm text-stone-900 leading-snug">
+                            {getLocalizedText(voucher.title)}
+                          </h3>
+                          <p className="text-xs text-stone-500 mt-1 leading-relaxed">
+                            {getLocalizedText(voucher.description)}
+                          </p>
+                        </div>
 
-              {/* Action Buttons Row */}
-              <div className="flex items-center gap-2.5 pt-3 border-t border-dashed border-stone-200">
-                {voucher.pointsCost > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setVoucherToRedeem(voucher)}
-                    disabled={!canAfford}
-                    className="cursor-pointer flex-1 py-2 px-3 rounded-lg border border-amber-300 text-amber-900 bg-amber-50/70 hover:bg-amber-100 text-xs font-bold transition disabled:opacity-40 text-center"
-                  >
-                    {t('voucher.redeemWithPoints')}
-                  </button>
-                )}
+                        {/* Terms & Expiry */}
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-stone-400 pt-2 border-t border-stone-100">
+                          <span>
+                            {t('voucher.minOrder')}: <strong className="text-stone-700">{formatCurrency(voucher.minOrderAmount)}</strong>
+                          </span>
+                          {voucher.maxDiscount && (
+                            <span>
+                              • {t('voucher.maxDiscount')}: <strong className="text-stone-700">{formatCurrency(voucher.maxDiscount)}</strong>
+                            </span>
+                          )}
+                          {voucher.expiresAt && (
+                            <span className="text-stone-500 font-medium">
+                              Hạn: 31/12/2026
+                            </span>
+                          )}
+                        </div>
+                      </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    applyVoucher(voucher.code);
-                    goToCheckout();
-                  }}
-                  className={`cursor-pointer flex-1 py-2 px-3 rounded-lg text-xs font-bold shadow-2xs transition text-center flex items-center justify-center gap-1.5 ${
-                    isApplied
-                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
-                      : 'bg-[#D9383A] hover:bg-[#c42f31] text-white'
-                  }`}
-                >
-                  {isApplied ? (
-                    <>
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>{t('voucher.applied')}</span>
-                    </>
-                  ) : (
-                    <span>Áp Dụng Cho Đơn Hàng</span>
-                  )}
-                </button>
-              </div>
-            </div>
-          );
-        }))}
+                      {/* Action Buttons Row */}
+                      <div className="flex items-center gap-2.5 pt-3 border-t border-dashed border-stone-200">
+                        {voucher.pointsCost > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setVoucherToRedeem(voucher)}
+                            disabled={!canAfford}
+                            className="cursor-pointer flex-1 py-2 px-3 rounded-lg border border-amber-300 text-amber-900 bg-amber-50/70 hover:bg-amber-100 text-xs font-bold transition disabled:opacity-40 text-center"
+                          >
+                            {t('voucher.redeemWithPoints')}
+                          </button>
+                        ) : null}
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            applyVoucher(voucher.code);
+                            goToCheckout();
+                          }}
+                          className={`cursor-pointer flex-1 py-2 px-3 rounded-lg text-xs font-bold shadow-2xs transition text-center flex items-center justify-center gap-1.5 ${
+                            isApplied
+                              ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                              : 'bg-[#D9383A] hover:bg-[#c42f31] text-white'
+                          }`}
+                        >
+                          {isApplied ? (
+                            <>
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{t('voucher.applied')}</span>
+                            </>
+                          ) : (
+                            <span>Áp Dụng Cho Đơn Hàng</span>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            );
+          })()
+        )}
       </div>
+
+      {/* Pagination Controls */}
+      {filteredVouchers.length > 0 && (
+        <Pagination
+          currentPage={Math.min(Math.max(1, currentPage), Math.ceil(filteredVouchers.length / pageSize) || 1)}
+          totalPages={Math.ceil(filteredVouchers.length / pageSize) || 1}
+          totalItems={filteredVouchers.length}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[6, 12, 18]}
+          itemLabel={t('pagination.vouchers')}
+        />
+      )}
 
       {/* Benefits Footer with Clean Hairline Separators */}
       <div className="bg-stone-50 p-6 rounded-2xl border border-stone-200 grid grid-cols-1 md:grid-cols-3 gap-6">

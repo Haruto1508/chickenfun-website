@@ -8,6 +8,8 @@ import com.chickenfun.order.exception.ErrorCode;
 import com.chickenfun.order.repository.OrderRepository;
 import com.chickenfun.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,6 +32,13 @@ public class OrderServiceImpl implements OrderService {
         return orderRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrderDto> getAllOrdersPaged(Pageable pageable) {
+        return orderRepository.findAllByOrderByCreatedAtDesc(pageable)
+                .map(this::mapToDto);
     }
 
     @Override

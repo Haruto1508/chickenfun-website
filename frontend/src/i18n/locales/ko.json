@@ -413,5 +413,19 @@
     "mockTech": "Mock Data: 환경변수 및 런타임 간편 전환",
     "copyright": "© 2026 ChickenFun Restaurant. 졸리비의 즐거운 맛을 담은 레스토랑. 다국어 i18n 완벽 지원.",
     "platformSubtitle": "ChickenFun 패스트 캐주얼 다이닝 플랫폼"
+  },
+  "pagination": {
+    "showing": "표시 중",
+    "of": "/",
+    "items": "개",
+    "orders": "주문",
+    "vouchers": "쿠폰",
+    "products": "메뉴",
+    "categories": "카테고리",
+    "perPage": "페이지당",
+    "first": "첫 페이지",
+    "prev": "이전",
+    "next": "다음",
+    "last": "마지막 페이지"
   }
 }

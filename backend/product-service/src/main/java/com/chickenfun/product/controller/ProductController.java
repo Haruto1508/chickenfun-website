@@ -3,6 +3,9 @@ package com.chickenfun.product.controller;
 import com.chickenfun.product.dto.ProductResponseDto;
 import com.chickenfun.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -18,9 +21,25 @@ public class ProductController {
 
     @GetMapping
     @PreAuthorize("permitAll()")
-    public ResponseEntity<List<ProductResponseDto>> getAllProducts(
-            @RequestParam(required = false) String categoryId) {
+    public ResponseEntity<?> getAllProducts(
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        if (page != null && size != null) {
+            Pageable pageable = PageRequest.of(page, size);
+            return ResponseEntity.ok(productService.getAllProductsPaged(categoryId, pageable));
+        }
         return ResponseEntity.ok(productService.getAllProducts(categoryId));
+    }
+
+    @GetMapping("/paged")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<Page<ProductResponseDto>> getProductsPaged(
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return ResponseEntity.ok(productService.getAllProductsPaged(categoryId, pageable));
     }
 
     @GetMapping("/{id}")

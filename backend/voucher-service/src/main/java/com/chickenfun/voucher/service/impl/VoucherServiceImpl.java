@@ -8,6 +8,8 @@ import com.chickenfun.voucher.exception.ErrorCode;
 import com.chickenfun.voucher.repository.VoucherRepository;
 import com.chickenfun.voucher.service.VoucherService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,10 +40,24 @@ public class VoucherServiceImpl implements VoucherService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<VoucherResponseDto> getActiveVouchersPaged(Pageable pageable) {
+        return voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(pageable)
+                .map(this::mapToDto);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<VoucherResponseDto> getAllVouchers() {
         return voucherRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<VoucherResponseDto> getAllVouchersPaged(Pageable pageable) {
+        return voucherRepository.findAllByOrderByCreatedAtDesc(pageable)
+                .map(this::mapToDto);
     }
 
     @Override

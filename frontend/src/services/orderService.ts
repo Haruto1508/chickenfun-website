@@ -1,4 +1,4 @@
-import { Order, OrderStatus } from '../types';
+import { Order, OrderStatus, PageResponse } from '../types';
 import { isMockEnabled, API_BASE_URL, getAuthHeaders } from './config';
 import { MockStorage } from '../mock/mockStorage';
 
@@ -16,6 +16,31 @@ export const orderService = {
     } catch (err) {
       console.warn('API error, falling back to mock orders:', err);
       return MockStorage.getOrders();
+    }
+  },
+
+  async getOrdersPaged(page = 1, size = 10): Promise<PageResponse<Order>> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.getOrdersPaged(page, size));
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders/paged?page=${page - 1}&size=${size}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      return {
+        content: data.content || [],
+        page: (data.number ?? 0) + 1,
+        size: data.size || size,
+        totalElements: data.totalElements ?? 0,
+        totalPages: data.totalPages ?? 1,
+        first: data.first ?? true,
+        last: data.last ?? true
+      };
+    } catch (err) {
+      console.warn('API error, falling back to mock paged orders:', err);
+      return MockStorage.getOrdersPaged(page, size);
     }
   },
 

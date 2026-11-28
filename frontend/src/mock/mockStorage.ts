@@ -1,4 +1,4 @@
-import { Category, Product, Order, User, Voucher, DeliveryAddress } from '../types';
+import { Category, Product, Order, User, Voucher, DeliveryAddress, PageResponse, paginate } from '../types';
 import {
   INITIAL_CATEGORIES,
   INITIAL_PRODUCTS,
@@ -264,6 +264,10 @@ export const MockStorage = {
     }
   },
 
+  getVouchersPaged(page = 1, size = 10): PageResponse<Voucher> {
+    return paginate(this.getVouchers(), page, size);
+  },
+
   redeemVoucher(voucherCode: string, userPublicId: string): { success: boolean; messageKey: string; voucher?: Voucher } {
     const vouchers = this.getVouchers();
     const voucher = vouchers.find((v) => v.code.toUpperCase() === voucherCode.toUpperCase());
@@ -301,6 +305,10 @@ export const MockStorage = {
     }
   },
 
+  getCategoriesPaged(page = 1, size = 10): PageResponse<Category> {
+    return paginate(this.getCategories(), page, size);
+  },
+
   // Products
   getProducts(): Product[] {
     const raw = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
@@ -313,6 +321,14 @@ export const MockStorage = {
     } catch {
       return INITIAL_PRODUCTS;
     }
+  },
+
+  getProductsPaged(page = 1, size = 10, categoryId?: string): PageResponse<Product> {
+    const products = this.getProducts();
+    const filtered = categoryId && categoryId !== 'all'
+      ? products.filter((p) => p.categoryId === categoryId)
+      : products;
+    return paginate(filtered, page, size);
   },
 
   saveProducts(products: Product[]): void {
@@ -354,6 +370,10 @@ export const MockStorage = {
     } catch {
       return INITIAL_ORDERS;
     }
+  },
+
+  getOrdersPaged(page = 1, size = 10): PageResponse<Order> {
+    return paginate(this.getOrders(), page, size);
   },
 
   saveOrders(orders: Order[]): void {

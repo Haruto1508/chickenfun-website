@@ -24,6 +24,7 @@ import { Order, OrderStatus, Product } from '../../types';
 import { ConfirmModal } from '../common/ConfirmModal';
 import { MockStorage } from '../../mock/mockStorage';
 import { CurrencyInput } from '../common/CurrencyInput';
+import { Pagination } from '../common/Pagination';
 
 export const AdminDashboard: React.FC = () => {
   const { t } = useTranslation();
@@ -46,6 +47,16 @@ export const AdminDashboard: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+
+  // Pagination states for Admin tabs
+  const [ordersPage, setOrdersPage] = useState<number>(1);
+  const [ordersPageSize, setOrdersPageSize] = useState<number>(10);
+  const [productsPage, setProductsPage] = useState<number>(1);
+  const [productsPageSize, setProductsPageSize] = useState<number>(8);
+  const [vouchersPage, setVouchersPage] = useState<number>(1);
+  const [vouchersPageSize, setVouchersPageSize] = useState<number>(6);
+  const [categoriesPage, setCategoriesPage] = useState<number>(1);
+  const [categoriesPageSize, setCategoriesPageSize] = useState<number>(6);
 
   // Stats calculation
   const totalRevenue = orders.reduce((sum, o) => sum + o.totalAmount, 0);
@@ -226,7 +237,10 @@ export const AdminDashboard: React.FC = () => {
             ].map((st) => (
               <button
                 key={st}
-                onClick={() => setStatusFilter(st)}
+                onClick={() => {
+                  setStatusFilter(st);
+                  setOrdersPage(1);
+                }}
                 className={`cursor-pointer px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition duration-200 ${statusFilter === st
                     ? 'bg-[#D9383A] text-white shadow-xs'
                     : 'bg-[#FAF7F2] text-[#736B63] hover:text-[#1F1D1A]'
@@ -254,102 +268,124 @@ export const AdminDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F1E9] text-[#1F1D1A]">
-                {filteredOrders.map((order) => {
-                  let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
-                  if (order.status === 'PREPARING')
-                    statusBadge = 'bg-orange-50 text-orange-700 border-orange-200';
-                  if (order.status === 'READY')
-                    statusBadge = 'bg-blue-50 text-blue-700 border-blue-200';
-                  if (order.status === 'DELIVERING')
-                    statusBadge = 'bg-purple-50 text-purple-700 border-purple-200';
-                  if (order.status === 'COMPLETED')
-                    statusBadge = 'bg-green-50 text-green-700 border-green-200';
-                  if (order.status === 'CANCELLED')
-                    statusBadge = 'bg-red-50 text-red-700 border-red-200';
+                {(() => {
+                  const totalOrdersCount = filteredOrders.length;
+                  const totalOrderPages = Math.ceil(totalOrdersCount / ordersPageSize) || 1;
+                  const safeOrdersPage = Math.min(Math.max(1, ordersPage), totalOrderPages);
+                  const paginatedOrders = filteredOrders.slice((safeOrdersPage - 1) * ordersPageSize, safeOrdersPage * ordersPageSize);
 
-                  const canAdvance = nextStatusMap[order.status] !== null;
+                  return paginatedOrders.map((order) => {
+                    let statusBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+                    if (order.status === 'PREPARING')
+                      statusBadge = 'bg-orange-50 text-orange-700 border-orange-200';
+                    if (order.status === 'READY')
+                      statusBadge = 'bg-blue-50 text-blue-700 border-blue-200';
+                    if (order.status === 'DELIVERING')
+                      statusBadge = 'bg-purple-50 text-purple-700 border-purple-200';
+                    if (order.status === 'COMPLETED')
+                      statusBadge = 'bg-green-50 text-green-700 border-green-200';
+                    if (order.status === 'CANCELLED')
+                      statusBadge = 'bg-red-50 text-red-700 border-red-200';
 
-                  return (
-                    <tr key={order.id} className="hover:bg-[#FAF7F2]/60 transition">
-                      <td className="p-3.5">
-                        <div className="font-mono font-bold text-[#D9383A]">
-                          {order.orderNumber}
-                        </div>
-                        <div className="text-[10px] text-[#A39B91] font-mono">
-                          {order.publicId}
-                        </div>
-                      </td>
-                      <td className="p-3.5 font-semibold text-[#736B63]">
-                        {t(`orderType.${order.orderType}`)}
-                      </td>
-                      <td className="p-3.5">
-                        <div className="font-bold text-[#1F1D1A]">{order.customerName}</div>
-                        {order.customerPhone && (
-                          <div className="text-[11px] text-[#736B63]">{order.customerPhone}</div>
-                        )}
-                      </td>
-                      <td className="p-3.5 max-w-xs">
-                        <div className="space-y-0.5">
-                          {order.items.map((i) => (
-                            <div key={i.id} className="text-[11px] text-[#736B63]">
-                              {i.quantity}x {getLocalizedText(i.productName)}
+                    const canAdvance = nextStatusMap[order.status] !== null;
+
+                    return (
+                      <tr key={order.id} className="hover:bg-[#FAF7F2]/60 transition">
+                        <td className="p-3.5">
+                          <div className="font-mono font-bold text-[#D9383A]">
+                            {order.orderNumber}
+                          </div>
+                          <div className="text-[10px] text-[#A39B91] font-mono">
+                            {order.publicId}
+                          </div>
+                        </td>
+                        <td className="p-3.5 font-semibold text-[#736B63]">
+                          {t(`orderType.${order.orderType}`)}
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-bold text-[#1F1D1A]">{order.customerName}</div>
+                          {order.customerPhone && (
+                            <div className="text-[11px] text-[#736B63]">{order.customerPhone}</div>
+                          )}
+                        </td>
+                        <td className="p-3.5 max-w-xs">
+                          <div className="space-y-0.5">
+                            {order.items.map((i) => (
+                              <div key={i.id} className="text-[11px] text-[#736B63]">
+                                {i.quantity}x {getLocalizedText(i.productName)}
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                        <td className="p-3.5">
+                          {order.voucherCode && (
+                            <div className="text-[11px] text-green-700 font-bold flex items-center gap-1">
+                              <span className="text-[9px] uppercase tracking-wider bg-green-50 border border-green-200 px-1 py-0.5 rounded font-mono">
+                                VOUCHER
+                              </span>
+                              <span>-{formatCurrency(order.voucherDiscount || 0)}</span>
                             </div>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="p-3.5">
-                        {order.voucherCode && (
-                          <div className="text-[11px] text-green-700 font-bold flex items-center gap-1">
-                            <span className="text-[9px] uppercase tracking-wider bg-green-50 border border-green-200 px-1 py-0.5 rounded font-mono">
-                              VOUCHER
-                            </span>
-                            <span>-{formatCurrency(order.voucherDiscount || 0)}</span>
-                          </div>
-                        )}
-                        {(order.pointsDiscount || 0) > 0 && (
-                          <div className="text-[11px] text-[#B8700B] font-bold flex items-center gap-1 mt-0.5">
-                            <span className="text-[9px] uppercase tracking-wider bg-amber-50 border border-amber-200 px-1 py-0.5 rounded font-mono">
-                              ĐIỂM
-                            </span>
-                            <span>-{formatCurrency(order.pointsDiscount || 0)}</span>
-                          </div>
-                        )}
-                        {!order.voucherCode && !order.pointsDiscount && (
-                          <span className="text-[#C4B9AA]">-</span>
-                        )}
-                      </td>
-                      <td className="p-3.5 font-black text-[#D9383A]">
-                        {formatCurrency(order.totalAmount)}
-                      </td>
-                      <td className="p-3.5">
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-[10px] font-black border ${statusBadge}`}
-                        >
-                          {t(`status.${order.status}`)}
-                        </span>
-                      </td>
-                      <td className="p-3.5">
-                        <div className="font-semibold text-xs">{t(`paymentMethod.${order.paymentMethod}`)}</div>
-                        <div className="text-[10px] text-green-600 font-bold">
-                          {t(`paymentStatus.${order.paymentStatus}`)}
-                        </div>
-                      </td>
-                      <td className="p-3.5 text-right">
-                        {canAdvance && (
-                          <button
-                            onClick={() => handlePromptAdvanceStatus(order)}
-                            className="cursor-pointer px-3 py-1.5 bg-[#FAF7F2] hover:bg-[#D9383A] text-[#1F1D1A] hover:text-white border border-[#EFE9DE] font-bold rounded-xl text-[11px] transition shadow-2xs"
+                          )}
+                          {(order.pointsDiscount || 0) > 0 && (
+                            <div className="text-[11px] text-[#B8700B] font-bold flex items-center gap-1 mt-0.5">
+                              <span className="text-[9px] uppercase tracking-wider bg-amber-50 border border-amber-200 px-1 py-0.5 rounded font-mono">
+                                ĐIỂM
+                              </span>
+                              <span>-{formatCurrency(order.pointsDiscount || 0)}</span>
+                            </div>
+                          )}
+                          {!order.voucherCode && !order.pointsDiscount && (
+                            <span className="text-[#C4B9AA]">-</span>
+                          )}
+                        </td>
+                        <td className="p-3.5 font-black text-[#D9383A]">
+                          {formatCurrency(order.totalAmount)}
+                        </td>
+                        <td className="p-3.5">
+                          <span
+                            className={`inline-block px-3 py-1 rounded-full text-[10px] font-black border ${statusBadge}`}
                           >
-                            {t('admin.advanceStatus')} →
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
+                            {t(`status.${order.status}`)}
+                          </span>
+                        </td>
+                        <td className="p-3.5">
+                          <div className="font-semibold text-xs">{t(`paymentMethod.${order.paymentMethod}`)}</div>
+                          <div className="text-[10px] text-green-600 font-bold">
+                            {t(`paymentStatus.${order.paymentStatus}`)}
+                          </div>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          {canAdvance && (
+                            <button
+                              onClick={() => handlePromptAdvanceStatus(order)}
+                              className="cursor-pointer px-3 py-1.5 bg-[#FAF7F2] hover:bg-[#D9383A] text-[#1F1D1A] hover:text-white border border-[#EFE9DE] font-bold rounded-xl text-[11px] transition shadow-2xs"
+                            >
+                              {t('admin.advanceStatus')} →
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  });
+                })()}
               </tbody>
             </table>
           </div>
+
+          {/* Orders Pagination */}
+          <Pagination
+            currentPage={Math.min(Math.max(1, ordersPage), Math.ceil(filteredOrders.length / ordersPageSize) || 1)}
+            totalPages={Math.ceil(filteredOrders.length / ordersPageSize) || 1}
+            totalItems={filteredOrders.length}
+            pageSize={ordersPageSize}
+            onPageChange={setOrdersPage}
+            onPageSizeChange={(newSize) => {
+              setOrdersPageSize(newSize);
+              setOrdersPage(1);
+            }}
+            pageSizeOptions={[5, 10, 20]}
+            itemLabel={t('pagination.orders')}
+          />
         </div>
       )}
 
@@ -376,50 +412,72 @@ export const AdminDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F1E9] text-[#1F1D1A]">
-                {products.map((prod) => (
-                  <tr key={prod.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="p-3.5">
-                      <img
-                        src={prod.imageUrl}
-                        alt={getLocalizedText(prod.name)}
-                        className="w-12 h-12 object-cover rounded-2xl"
-                      />
-                    </td>
-                    <td className="p-3.5 font-mono font-bold text-[#736B63]">{prod.code}</td>
-                    <td className="p-3.5 font-mono text-[11px] text-[#A39B91]">{prod.publicId}</td>
-                    <td className="p-3.5">
-                      <div className="font-bold text-[#1F1D1A]">{getLocalizedText(prod.name)}</div>
-                      <div className="text-[10px] text-[#736B63]">
-                        {getLocalizedText(prod.description)}
-                      </div>
-                    </td>
-                    <td className="p-3.5 font-black text-[#D9383A]">
-                      {formatCurrency(prod.price)}
-                    </td>
-                    <td className="p-3.5">
-                      <button
-                        onClick={() => toggleProductStock(prod.id)}
-                        className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-black border transition ${prod.inStock
-                            ? 'bg-green-50 text-green-700 border-green-200'
-                            : 'bg-red-50 text-red-700 border-red-200'
-                          }`}
-                      >
-                        {prod.inStock ? t('admin.inStock') : t('admin.outOfStock')}
-                      </button>
-                    </td>
-                    <td className="p-3.5 text-right">
-                      <button
-                        onClick={() => setEditingProduct({ ...prod })}
-                        className="cursor-pointer p-2 bg-[#FAF7F2] hover:bg-[#F5F1E9] rounded-xl text-[#736B63] hover:text-[#1F1D1A] transition"
-                      >
-                        <Edit className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {(() => {
+                  const totalProductsCount = products.length;
+                  const totalProductPages = Math.ceil(totalProductsCount / productsPageSize) || 1;
+                  const safeProductsPage = Math.min(Math.max(1, productsPage), totalProductPages);
+                  const paginatedProducts = products.slice((safeProductsPage - 1) * productsPageSize, safeProductsPage * productsPageSize);
+
+                  return paginatedProducts.map((prod) => (
+                    <tr key={prod.id} className="hover:bg-[#FAF7F2]/60">
+                      <td className="p-3.5">
+                        <img
+                          src={prod.imageUrl}
+                          alt={getLocalizedText(prod.name)}
+                          className="w-12 h-12 object-cover rounded-2xl"
+                        />
+                      </td>
+                      <td className="p-3.5 font-mono font-bold text-[#736B63]">{prod.code}</td>
+                      <td className="p-3.5 font-mono text-[11px] text-[#A39B91]">{prod.publicId}</td>
+                      <td className="p-3.5">
+                        <div className="font-bold text-[#1F1D1A]">{getLocalizedText(prod.name)}</div>
+                        <div className="text-[10px] text-[#736B63]">
+                          {getLocalizedText(prod.description)}
+                        </div>
+                      </td>
+                      <td className="p-3.5 font-black text-[#D9383A]">
+                        {formatCurrency(prod.price)}
+                      </td>
+                      <td className="p-3.5">
+                        <button
+                          onClick={() => toggleProductStock(prod.id)}
+                          className={`cursor-pointer px-3 py-1 rounded-full text-[10px] font-black border transition ${prod.inStock
+                              ? 'bg-green-50 text-green-700 border-green-200'
+                              : 'bg-red-50 text-red-700 border-red-200'
+                            }`}
+                        >
+                          {prod.inStock ? t('admin.inStock') : t('admin.outOfStock')}
+                        </button>
+                      </td>
+                      <td className="p-3.5 text-right">
+                        <button
+                          onClick={() => setEditingProduct({ ...prod })}
+                          className="cursor-pointer p-2 bg-[#FAF7F2] hover:bg-[#F5F1E9] rounded-xl text-[#736B63] hover:text-[#1F1D1A] transition"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                      </td>
+                    </tr>
+                  ));
+                })()}
               </tbody>
             </table>
           </div>
+
+          {/* Products Pagination */}
+          <Pagination
+            currentPage={Math.min(Math.max(1, productsPage), Math.ceil(products.length / productsPageSize) || 1)}
+            totalPages={Math.ceil(products.length / productsPageSize) || 1}
+            totalItems={products.length}
+            pageSize={productsPageSize}
+            onPageChange={setProductsPage}
+            onPageSizeChange={(newSize) => {
+              setProductsPageSize(newSize);
+              setProductsPage(1);
+            }}
+            pageSizeOptions={[5, 8, 15]}
+            itemLabel={t('pagination.products')}
+          />
         </div>
       )}
 
@@ -441,20 +499,42 @@ export const AdminDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F1E9]">
-                {categories.map((c) => (
-                  <tr key={c.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="p-3.5 font-bold text-[#D9383A]">{c.icon}</td>
-                    <td className="p-3.5 font-mono font-bold text-[#736B63]">{c.code}</td>
-                    <td className="p-3.5 font-mono text-[11px] text-[#A39B91]">{c.publicId}</td>
-                    <td className="p-3.5 font-semibold">{c.name.vi}</td>
-                    <td className="p-3.5 font-semibold text-[#736B63]">{c.name.en}</td>
-                    <td className="p-3.5 font-semibold text-[#736B63]">{c.name.ko}</td>
-                    <td className="p-3.5 text-[#736B63]">{c.sortOrder}</td>
-                  </tr>
-                ))}
+                {(() => {
+                  const totalCategoriesCount = categories.length;
+                  const totalCategoryPages = Math.ceil(totalCategoriesCount / categoriesPageSize) || 1;
+                  const safeCategoriesPage = Math.min(Math.max(1, categoriesPage), totalCategoryPages);
+                  const paginatedCategories = categories.slice((safeCategoriesPage - 1) * categoriesPageSize, safeCategoriesPage * categoriesPageSize);
+
+                  return paginatedCategories.map((c) => (
+                    <tr key={c.id} className="hover:bg-[#FAF7F2]/60">
+                      <td className="p-3.5 font-bold text-[#D9383A]">{c.icon}</td>
+                      <td className="p-3.5 font-mono font-bold text-[#736B63]">{c.code}</td>
+                      <td className="p-3.5 font-mono text-[11px] text-[#A39B91]">{c.publicId}</td>
+                      <td className="p-3.5 font-semibold">{c.name.vi}</td>
+                      <td className="p-3.5 font-semibold text-[#736B63]">{c.name.en}</td>
+                      <td className="p-3.5 font-semibold text-[#736B63]">{c.name.ko}</td>
+                      <td className="p-3.5 text-[#736B63]">{c.sortOrder}</td>
+                    </tr>
+                  ));
+                })()}
               </tbody>
             </table>
           </div>
+
+          {/* Categories Pagination */}
+          <Pagination
+            currentPage={Math.min(Math.max(1, categoriesPage), Math.ceil(categories.length / categoriesPageSize) || 1)}
+            totalPages={Math.ceil(categories.length / categoriesPageSize) || 1}
+            totalItems={categories.length}
+            pageSize={categoriesPageSize}
+            onPageChange={setCategoriesPage}
+            onPageSizeChange={(newSize) => {
+              setCategoriesPageSize(newSize);
+              setCategoriesPage(1);
+            }}
+            pageSizeOptions={[6, 12]}
+            itemLabel={t('pagination.categories')}
+          />
         </div>
       )}
 
@@ -484,43 +564,65 @@ export const AdminDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F5F1E9]">
-                {vouchers.map((v) => (
-                  <tr key={v.id} className="hover:bg-[#FAF7F2]/60">
-                    <td className="p-3.5 font-mono font-black text-[#D9383A] bg-red-50/40">
-                      {v.code}
-                    </td>
-                    <td className="p-3.5 font-mono text-[#A39B91]">{v.publicId}</td>
-                    <td className="p-3.5">
-                      <div className="font-bold text-[#1F1D1A]">{getLocalizedText(v.title)}</div>
-                      <div className="text-[10px] text-[#736B63]">{getLocalizedText(v.description)}</div>
-                    </td>
-                    <td className="p-3.5 font-bold text-green-700">
-                      {v.discountType === 'PERCENT'
-                        ? `${v.discountValue}% (Tối đa ${formatCurrency(v.maxDiscount || 0)})`
-                        : formatCurrency(v.discountValue)}
-                    </td>
-                    <td className="p-3.5 text-[#736B63]">{formatCurrency(v.minOrderAmount)}</td>
-                    <td className="p-3.5">
-                      {v.pointsCost === 0 ? (
-                        <span className="text-green-700 font-bold bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full text-[10px]">
-                          Miễn phí
+                {(() => {
+                  const totalVouchersCount = vouchers.length;
+                  const totalVoucherPages = Math.ceil(totalVouchersCount / vouchersPageSize) || 1;
+                  const safeVouchersPage = Math.min(Math.max(1, vouchersPage), totalVoucherPages);
+                  const paginatedVouchers = vouchers.slice((safeVouchersPage - 1) * vouchersPageSize, safeVouchersPage * vouchersPageSize);
+
+                  return paginatedVouchers.map((v) => (
+                    <tr key={v.id} className="hover:bg-[#FAF7F2]/60">
+                      <td className="p-3.5 font-mono font-black text-[#D9383A] bg-red-50/40">
+                        {v.code}
+                      </td>
+                      <td className="p-3.5 font-mono text-[#A39B91]">{v.publicId}</td>
+                      <td className="p-3.5">
+                        <div className="font-bold text-[#1F1D1A]">{getLocalizedText(v.title)}</div>
+                        <div className="text-[10px] text-[#736B63]">{getLocalizedText(v.description)}</div>
+                      </td>
+                      <td className="p-3.5 font-bold text-green-700">
+                        {v.discountType === 'PERCENT'
+                          ? `${v.discountValue}% (Tối đa ${formatCurrency(v.maxDiscount || 0)})`
+                          : formatCurrency(v.discountValue)}
+                      </td>
+                      <td className="p-3.5 text-[#736B63]">{formatCurrency(v.minOrderAmount)}</td>
+                      <td className="p-3.5">
+                        {v.pointsCost === 0 ? (
+                          <span className="text-green-700 font-bold bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full text-[10px]">
+                            Miễn phí
+                          </span>
+                        ) : (
+                          <span className="text-[#B8700B] font-black">
+                            {v.pointsCost.toLocaleString()} pts
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3.5">
+                        <span className="text-green-700 bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
+                          Đang áp dụng
                         </span>
-                      ) : (
-                        <span className="text-[#B8700B] font-black">
-                          {v.pointsCost.toLocaleString()} pts
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <span className="text-green-700 bg-green-50 border border-green-200 px-2.5 py-0.5 rounded-full text-[10px] font-bold">
-                        Đang áp dụng
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  ));
+                })()}
               </tbody>
             </table>
           </div>
+
+          {/* Vouchers Pagination */}
+          <Pagination
+            currentPage={Math.min(Math.max(1, vouchersPage), Math.ceil(vouchers.length / vouchersPageSize) || 1)}
+            totalPages={Math.ceil(vouchers.length / vouchersPageSize) || 1}
+            totalItems={vouchers.length}
+            pageSize={vouchersPageSize}
+            onPageChange={setVouchersPage}
+            onPageSizeChange={(newSize) => {
+              setVouchersPageSize(newSize);
+              setVouchersPage(1);
+            }}
+            pageSizeOptions={[6, 12]}
+            itemLabel={t('pagination.vouchers')}
+          />
         </div>
       )}
 

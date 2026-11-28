@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { Order, OrderStatus } from '../../types';
+import { Pagination } from '../common/Pagination';
 
 export const OrderHistoryPage: React.FC = () => {
   const { t } = useTranslation();
@@ -37,6 +38,8 @@ export const OrderHistoryPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [guestPhoneFilter, setGuestPhoneFilter] = useState<string>('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [pageSize, setPageSize] = useState<number>(5);
 
   // Determine which orders to show:
   // If currentUser is logged in, show orders belonging to them by userPublicId or userId.
@@ -176,14 +179,20 @@ export const OrderHistoryPage: React.FC = () => {
             <input
               type="text"
               value={guestPhoneFilter}
-              onChange={(e) => setGuestPhoneFilter(e.target.value)}
+              onChange={(e) => {
+                setGuestPhoneFilter(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="VD: 0912 345 678..."
               className="px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-mono focus:outline-none focus:border-[#D9383A]"
             />
             {guestPhoneFilter && (
               <button
                 type="button"
-                onClick={() => setGuestPhoneFilter('')}
+                onClick={() => {
+                  setGuestPhoneFilter('');
+                  setCurrentPage(1);
+                }}
                 className="cursor-pointer text-xs font-bold text-amber-800 hover:underline px-2"
               >
                 Xóa lọc
@@ -202,7 +211,10 @@ export const OrderHistoryPage: React.FC = () => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Tìm theo Mã đơn (JB-...), Public ID (ord_pub_...), hoặc tên món..."
               className="w-full pl-9 pr-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-medium focus:border-[#D9383A] focus:outline-none"
             />
@@ -221,7 +233,10 @@ export const OrderHistoryPage: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setStatusFilter(tab.id)}
+                onClick={() => {
+                  setStatusFilter(tab.id);
+                  setCurrentPage(1);
+                }}
                 className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap ${
                   statusFilter === tab.id
                     ? 'bg-[#D9383A] text-white shadow-2xs'
@@ -261,8 +276,17 @@ export const OrderHistoryPage: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredOrders.map((order) => {
-            const badge = getStatusBadge(order.status);
+          {(() => {
+            const totalOrders = filteredOrders.length;
+            const totalPages = Math.ceil(totalOrders / pageSize) || 1;
+            const safePage = Math.min(Math.max(1, currentPage), totalPages);
+            const paginatedOrders = filteredOrders.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+            return (
+              <>
+                <div className="space-y-4">
+                  {paginatedOrders.map((order) => {
+                    const badge = getStatusBadge(order.status);
             const StatusIcon = badge.icon;
 
             return (
@@ -406,6 +430,25 @@ export const OrderHistoryPage: React.FC = () => {
             );
           })}
         </div>
+
+        {/* Pagination Controls */}
+        <Pagination
+          currentPage={safePage}
+          totalPages={totalPages}
+          totalItems={totalOrders}
+          pageSize={pageSize}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(newSize) => {
+            setPageSize(newSize);
+            setCurrentPage(1);
+          }}
+          pageSizeOptions={[5, 10, 15]}
+          itemLabel={t('pagination.orders')}
+        />
+      </>
+    );
+  })()}
+</div>
       )}
     </div>
   );

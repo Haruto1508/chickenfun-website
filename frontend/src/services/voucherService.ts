@@ -1,4 +1,4 @@
-import { Voucher } from '../types';
+import { Voucher, PageResponse } from '../types';
 import { isMockEnabled, API_BASE_URL, getAuthHeaders } from './config';
 import { MockStorage } from '../mock/mockStorage';
 
@@ -16,6 +16,56 @@ export const voucherService = {
     } catch (err) {
       console.warn('API error, falling back to mock vouchers:', err);
       return MockStorage.getVouchers();
+    }
+  },
+
+  async getActiveVouchersPaged(page = 1, size = 10): Promise<PageResponse<Voucher>> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.getVouchersPaged(page, size));
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/vouchers/paged?page=${page - 1}&size=${size}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      return {
+        content: data.content || [],
+        page: (data.number ?? 0) + 1,
+        size: data.size || size,
+        totalElements: data.totalElements ?? 0,
+        totalPages: data.totalPages ?? 1,
+        first: data.first ?? true,
+        last: data.last ?? true
+      };
+    } catch (err) {
+      console.warn('API error, falling back to mock paged vouchers:', err);
+      return MockStorage.getVouchersPaged(page, size);
+    }
+  },
+
+  async getAllVouchersPaged(page = 1, size = 10): Promise<PageResponse<Voucher>> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.getVouchersPaged(page, size));
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/vouchers/all/paged?page=${page - 1}&size=${size}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      return {
+        content: data.content || [],
+        page: (data.number ?? 0) + 1,
+        size: data.size || size,
+        totalElements: data.totalElements ?? 0,
+        totalPages: data.totalPages ?? 1,
+        first: data.first ?? true,
+        last: data.last ?? true
+      };
+    } catch (err) {
+      console.warn('API error, falling back to mock paged all vouchers:', err);
+      return MockStorage.getVouchersPaged(page, size);
     }
   },
 

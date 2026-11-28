@@ -413,5 +413,19 @@
     "mockTech": "Mock Data: Chuyển đổi linh hoạt qua Env & Runtime",
     "copyright": "© 2026 ChickenFun Restaurant. Lấy cảm hứng từ phong cách ẩm thực vui tươi Jollibee. Hỗ trợ i18n đa ngôn ngữ.",
     "platformSubtitle": "Nền Tảng Ẩm Thực Fast-Casual ChickenFun"
+  },
+  "pagination": {
+    "showing": "Hiển thị",
+    "of": "trên",
+    "items": "kết quả",
+    "orders": "đơn hàng",
+    "vouchers": "mã voucher",
+    "products": "món ăn",
+    "categories": "danh mục",
+    "perPage": "mỗi trang",
+    "first": "Trang đầu",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "last": "Trang cuối"
   }
 }

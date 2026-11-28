@@ -1,4 +1,4 @@
-import { Category, Product } from '../types';
+import { Category, Product, PageResponse } from '../types';
 import { isMockEnabled, API_BASE_URL, getAuthHeaders } from './config';
 import { MockStorage } from '../mock/mockStorage';
 
@@ -32,6 +32,32 @@ export const productService = {
     } catch (err) {
       console.warn('API error, falling back to mock products:', err);
       return MockStorage.getProducts();
+    }
+  },
+
+  async getProductsPaged(page = 1, size = 10, categoryId?: string): Promise<PageResponse<Product>> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.getProductsPaged(page, size, categoryId));
+    }
+    try {
+      const catParam = categoryId && categoryId !== 'all' ? `&categoryId=${encodeURIComponent(categoryId)}` : '';
+      const res = await fetch(`${API_BASE_URL}/products/paged?page=${page - 1}&size=${size}${catParam}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const data = await res.json();
+      return {
+        content: data.content || [],
+        page: (data.number ?? 0) + 1,
+        size: data.size || size,
+        totalElements: data.totalElements ?? 0,
+        totalPages: data.totalPages ?? 1,
+        first: data.first ?? true,
+        last: data.last ?? true
+      };
+    } catch (err) {
+      console.warn('API error, falling back to mock paged products:', err);
+      return MockStorage.getProductsPaged(page, size, categoryId);
     }
   },
 

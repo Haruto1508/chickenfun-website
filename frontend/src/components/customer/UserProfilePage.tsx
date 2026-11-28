@@ -25,6 +25,7 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { AddressLabel, DeliveryAddress } from '../../types';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { Pagination } from '../common/Pagination';
 
 export const UserProfilePage: React.FC = () => {
   const { t } = useTranslation();
@@ -58,6 +59,10 @@ export const UserProfilePage: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
   const [orderSearch, setOrderSearch] = useState<string>('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('all');
+  const [userOrderPage, setUserOrderPage] = useState<number>(1);
+  const [userOrderPageSize, setUserOrderPageSize] = useState<number>(5);
+  const [userVoucherPage, setUserVoucherPage] = useState<number>(1);
+  const [userVoucherPageSize, setUserVoucherPageSize] = useState<number>(6);
 
   React.useEffect(() => {
     if (profileInitialTab) {
@@ -710,7 +715,10 @@ export const UserProfilePage: React.FC = () => {
                   <input
                     type="text"
                     value={orderSearch}
-                    onChange={(e) => setOrderSearch(e.target.value)}
+                    onChange={(e) => {
+                      setOrderSearch(e.target.value);
+                      setUserOrderPage(1);
+                    }}
                     placeholder="Tìm theo mã đơn (JB-...) hoặc tên món..."
                     className="w-full pl-8 pr-3 py-1.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:border-[#D9383A]"
                   />
@@ -728,7 +736,10 @@ export const UserProfilePage: React.FC = () => {
                     <button
                       key={tab.id}
                       type="button"
-                      onClick={() => setOrderStatusFilter(tab.id)}
+                      onClick={() => {
+                        setOrderStatusFilter(tab.id);
+                        setUserOrderPage(1);
+                      }}
                       className={`cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold transition whitespace-nowrap ${
                         orderStatusFilter === tab.id
                           ? 'bg-[#D9383A] text-white shadow-2xs'
@@ -754,26 +765,33 @@ export const UserProfilePage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
-                  {userOrders
-                    .filter((order) => {
-                      if (!order) return false;
-                      const matchStatus = orderStatusFilter === 'all' || order.status === orderStatusFilter;
-                      const q = orderSearch.trim().toLowerCase();
-                      const matchSearch =
-                        !q ||
-                        (order.orderNumber && order.orderNumber.toLowerCase().includes(q)) ||
-                        (order.publicId && order.publicId.toLowerCase().includes(q)) ||
-                        (order.items &&
-                          order.items.some(
-                            (i) =>
-                              i &&
-                              i.productName &&
-                              getLocalizedText(i.productName).toLowerCase().includes(q)
-                          ));
-                      return matchStatus && matchSearch;
-                    })
-                    .map((order) => {
+                (() => {
+                  const filtered = userOrders.filter((order) => {
+                    if (!order) return false;
+                    const matchStatus = orderStatusFilter === 'all' || order.status === orderStatusFilter;
+                    const q = orderSearch.trim().toLowerCase();
+                    const matchSearch =
+                      !q ||
+                      (order.orderNumber && order.orderNumber.toLowerCase().includes(q)) ||
+                      (order.publicId && order.publicId.toLowerCase().includes(q)) ||
+                      (order.items &&
+                        order.items.some(
+                          (i) =>
+                            i &&
+                            i.productName &&
+                            getLocalizedText(i.productName).toLowerCase().includes(q)
+                        ));
+                    return matchStatus && matchSearch;
+                  });
+
+                  const totalCount = filtered.length;
+                  const totalPages = Math.ceil(totalCount / userOrderPageSize) || 1;
+                  const safePage = Math.min(Math.max(1, userOrderPage), totalPages);
+                  const paginated = filtered.slice((safePage - 1) * userOrderPageSize, safePage * userOrderPageSize);
+
+                  return (
+                    <div className="space-y-4">
+                      {paginated.map((order) => {
                       const getBadge = (s?: string) => {
                         switch (s) {
                           case 'PENDING':
@@ -883,7 +901,25 @@ export const UserProfilePage: React.FC = () => {
                         </div>
                       );
                     })}
-                </div>
+
+                      {totalCount > 0 && (
+                        <Pagination
+                          currentPage={safePage}
+                          totalPages={totalPages}
+                          totalItems={totalCount}
+                          pageSize={userOrderPageSize}
+                          onPageChange={setUserOrderPage}
+                          onPageSizeChange={(newSize) => {
+                            setUserOrderPageSize(newSize);
+                            setUserOrderPage(1);
+                          }}
+                          pageSizeOptions={[5, 10, 15]}
+                          itemLabel={t('pagination.orders')}
+                        />
+                      )}
+                    </div>
+                  );
+                })()
               )}
             </div>
           )}
@@ -904,61 +940,89 @@ export const UserProfilePage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {(vouchers || []).length === 0 ? (
-                  <div className="col-span-full p-8 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-200 space-y-3">
-                    <Ticket className="w-8 h-8 text-stone-300 mx-auto" />
-                    <p className="text-xs font-bold text-stone-700">Hiện tại chưa có mã giảm giá nào</p>
-                    <button
-                      type="button"
-                      onClick={goToVouchers}
-                      className="cursor-pointer text-xs font-bold text-[#D9383A] hover:underline"
-                    >
-                      Đến Kho Voucher đổi điểm →
-                    </button>
-                  </div>
-                ) : (
-                  (vouchers || []).map((v) => (
-                    <div
-                      key={v.id}
-                      className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60 space-y-2 relative"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono font-black text-xs text-[#D9383A] bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">
-                          {v.code}
-                        </span>
-                        <span className="text-[10px] text-stone-400 font-mono">
-                          {v.publicId}
-                        </span>
-                      </div>
+              {(() => {
+                const safeVouchersList = vouchers || [];
+                const totalCount = safeVouchersList.length;
+                const totalPages = Math.ceil(totalCount / userVoucherPageSize) || 1;
+                const safePage = Math.min(Math.max(1, userVoucherPage), totalPages);
+                const paginated = safeVouchersList.slice((safePage - 1) * userVoucherPageSize, safePage * userVoucherPageSize);
 
-                      <div className="text-xs font-bold text-stone-800">
-                        {getLocalizedText(v.title)}
-                      </div>
+                return (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {totalCount === 0 ? (
+                        <div className="col-span-full p-8 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-200 space-y-3">
+                          <Ticket className="w-8 h-8 text-stone-300 mx-auto" />
+                          <p className="text-xs font-bold text-stone-700">Hiện tại chưa có mã giảm giá nào</p>
+                          <button
+                            type="button"
+                            onClick={goToVouchers}
+                            className="cursor-pointer text-xs font-bold text-[#D9383A] hover:underline"
+                          >
+                            Đến Kho Voucher đổi điểm →
+                          </button>
+                        </div>
+                      ) : (
+                        paginated.map((v) => (
+                          <div
+                            key={v.id}
+                            className="p-3.5 rounded-2xl border border-stone-200 bg-stone-50/60 space-y-2 relative"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono font-black text-xs text-[#D9383A] bg-red-50 border border-red-200 px-2 py-0.5 rounded-lg">
+                                {v.code}
+                              </span>
+                              <span className="text-[10px] text-stone-400 font-mono">
+                                {v.publicId}
+                              </span>
+                            </div>
 
-                      <p className="text-[11px] text-stone-500 line-clamp-2">
-                        {getLocalizedText(v.description)}
-                      </p>
+                            <div className="text-xs font-bold text-stone-800">
+                              {getLocalizedText(v.title)}
+                            </div>
 
-                      <div className="pt-1 flex items-center justify-between">
-                        <span className="text-[11px] text-amber-700 font-bold">
-                          {v.pointsCost === 0 ? 'Miễn phí' : `${v.pointsCost.toLocaleString()} điểm`}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            applyVoucher(v.code);
-                            goToCheckout();
-                          }}
-                          className="cursor-pointer text-xs font-black bg-[#D9383A] text-white px-3 py-1 rounded-xl shadow-2xs hover:bg-[#c42f31] transition"
-                        >
-                          Áp dụng
-                        </button>
-                      </div>
+                            <p className="text-[11px] text-stone-500 line-clamp-2">
+                              {getLocalizedText(v.description)}
+                            </p>
+
+                            <div className="pt-1 flex items-center justify-between">
+                              <span className="text-[11px] text-amber-700 font-bold">
+                                {v.pointsCost === 0 ? 'Miễn phí' : `${v.pointsCost.toLocaleString()} điểm`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  applyVoucher(v.code);
+                                  goToCheckout();
+                                }}
+                                className="cursor-pointer text-xs font-black bg-[#D9383A] text-white px-3 py-1 rounded-xl shadow-2xs hover:bg-[#c42f31] transition"
+                              >
+                                Áp dụng
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
-                  ))
-                )}
-              </div>
+
+                    {totalCount > 0 && (
+                      <Pagination
+                        currentPage={safePage}
+                        totalPages={totalPages}
+                        totalItems={totalCount}
+                        pageSize={userVoucherPageSize}
+                        onPageChange={setUserVoucherPage}
+                        onPageSizeChange={(newSize) => {
+                          setUserVoucherPageSize(newSize);
+                          setUserVoucherPage(1);
+                        }}
+                        pageSizeOptions={[6, 12, 18]}
+                        itemLabel={t('pagination.vouchers')}
+                      />
+                    )}
+                  </>
+                );
+              })()}
             </div>
           )}
         </div>

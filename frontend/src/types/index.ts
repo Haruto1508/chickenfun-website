@@ -178,3 +178,31 @@ export interface Order {
 }
 
 export type AppRole = 'customer' | 'seller' | 'admin';
+
+export interface PageResponse<T> {
+  content: T[];
+  page: number; // 1-based index
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export function paginate<T>(items: T[], page: number = 1, size: number = 10): PageResponse<T> {
+  const safeSize = Math.max(1, size);
+  const totalElements = items.length;
+  const totalPages = Math.ceil(totalElements / safeSize) || 1;
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIndex = (safePage - 1) * safeSize;
+  const content = items.slice(startIndex, startIndex + safeSize);
+  return {
+    content,
+    page: safePage,
+    size: safeSize,
+    totalElements,
+    totalPages,
+    first: safePage === 1,
+    last: safePage >= totalPages
+  };
+}

@@ -413,5 +413,19 @@
     "mockTech": "Mock Data: Seamless toggle via Env & Runtime",
     "copyright": "© 2026 ChickenFun Restaurant. Inspired by the joyful Jollibee experience. Full i18n support.",
     "platformSubtitle": "ChickenFun Fast-Casual Dining Platform"
+  },
+  "pagination": {
+    "showing": "Showing",
+    "of": "of",
+    "items": "items",
+    "orders": "orders",
+    "vouchers": "vouchers",
+    "products": "products",
+    "categories": "categories",
+    "perPage": "per page",
+    "first": "First page",
+    "prev": "Previous",
+    "next": "Next",
+    "last": "Last page"
   }
 }
