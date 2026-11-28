@@ -10,7 +10,8 @@ import {
   Ticket,
   LogOut,
   Utensils,
-  User as UserIcon
+  User as UserIcon,
+  Check
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
@@ -47,7 +48,9 @@ export const Navbar: React.FC = () => {
   } = useStore();
 
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
+  const [isLangMenuOpen, setIsLangMenuOpen] = useState<boolean>(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Tìm đơn hàng mới nhất của khách hàng (hoặc phiên hiện tại)
   const recentOrder = activeOrder || (
@@ -77,19 +80,32 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setIsUserMenuOpen(false);
+      }
+      if (langMenuRef.current && !langMenuRef.current.contains(target)) {
+        setIsLangMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const languages: { code: LanguageCode; label: string }[] = [
-    { code: 'vi', label: 'VI - Tiếng Việt' },
-    { code: 'en', label: 'EN - English' },
-    { code: 'ko', label: 'KO - 한국어' }
+  interface LanguageOption {
+    code: LanguageCode;
+    label: string;
+    subLabel: string;
+    flag: string;
+  }
+
+  const languages: LanguageOption[] = [
+    { code: 'vi', label: 'Tiếng Việt', subLabel: 'Vietnam', flag: '🇻🇳' },
+    { code: 'en', label: 'English', subLabel: 'United States', flag: '🇺🇸' },
+    { code: 'ko', label: '한국어', subLabel: '대한민국', flag: '🇰🇷' }
   ];
+
+  const currentLang = languages.find((l) => l.code === language) || languages[0];
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/90 transition-colors">
@@ -184,32 +200,29 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={handleViewRecentOrder}
-                className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 border shadow-2xs ${
-                  customerView === 'order_success' && activeOrder?.id === recentOrder.id
-                    ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
-                    : 'bg-white hover:bg-amber-50/60 text-stone-800 border-stone-200 hover:border-amber-300'
-                }`}
+                className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 border shadow-2xs ${customerView === 'order_success' && activeOrder?.id === recentOrder.id
+                  ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
+                  : 'bg-white hover:bg-amber-50/60 text-stone-800 border-stone-200 hover:border-amber-300'
+                  }`}
                 title={t('nav.trackOrderTitle', { orderNumber: recentOrder.orderNumber })}
               >
                 <span className="relative flex h-2 w-2 shrink-0">
                   {recentOrder.status !== 'COMPLETED' && (
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                   )}
-                  <span className={`relative inline-flex rounded-full h-2 w-2 ${
-                    recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
-                  }`} />
+                  <span className={`relative inline-flex rounded-full h-2 w-2 ${recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
+                    }`} />
                 </span>
                 <Package className="w-3.5 h-3.5 text-[#D9383A]" />
                 <span className="font-mono text-[11px] font-black">{recentOrder.orderNumber}</span>
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold uppercase tracking-tight ${
-                  recentOrder.status === 'DELIVERING'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : recentOrder.status === 'READY'
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-extrabold uppercase tracking-tight ${recentOrder.status === 'DELIVERING'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : recentOrder.status === 'READY'
                     ? 'bg-blue-100 text-blue-800'
                     : recentOrder.status === 'COMPLETED'
-                    ? 'bg-stone-100 text-stone-700'
-                    : 'bg-amber-100 text-amber-900'
-                }`}>
+                      ? 'bg-stone-100 text-stone-700'
+                      : 'bg-amber-100 text-amber-900'
+                  }`}>
                   {getOrderStatusLabel(recentOrder.status)}
                 </span>
               </button>
@@ -361,24 +374,70 @@ export const Navbar: React.FC = () => {
             </div>
           )}
 
-          {/* Language Selector */}
-          <div className="relative flex items-center bg-stone-100 rounded-xl px-2 sm:px-2.5 py-1.5 border border-stone-200">
-            <Globe className="w-3.5 h-3.5 text-stone-500 mr-1 sm:mr-1.5" />
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="bg-transparent text-stone-800 text-xs font-bold focus:outline-none cursor-pointer pr-0.5 uppercase"
+          {/* Custom Cohesive Language Selector */}
+          <div className="relative" ref={langMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsLangMenuOpen(!isLangMenuOpen)}
+              className={`cursor-pointer flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl border text-xs font-bold transition shadow-2xs ${isLangMenuOpen
+                ? 'bg-stone-100 text-stone-900 border-stone-300 ring-2 ring-stone-200'
+                : 'bg-white hover:bg-stone-50 text-stone-700 border-stone-200'
+                }`}
+              title={t('nav.selectLanguage')}
+              aria-label={t('nav.selectLanguage')}
+              aria-expanded={isLangMenuOpen}
             >
-              <option value="vi" className="bg-white text-stone-800">
-                VI
-              </option>
-              <option value="en" className="bg-white text-stone-800">
-                EN
-              </option>
-              <option value="ko" className="bg-white text-stone-800">
-                KO
-              </option>
-            </select>
+              <Globe className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+              <span className="text-xs leading-none">{currentLang.flag}</span>
+              <span className="font-mono font-black text-xs uppercase text-stone-900 tracking-wide">
+                {currentLang.code}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-stone-400 transition-transform duration-200 ${isLangMenuOpen ? 'rotate-180 text-stone-700' : ''
+                  }`}
+              />
+            </button>
+
+            {/* Language Dropdown Popup */}
+            {isLangMenuOpen && (
+              <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-stone-200/90 py-1.5 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-stone-400 border-b border-stone-100 flex items-center justify-between">
+                  <span>{t('nav.language')}</span>
+                  <Globe className="w-3 h-3 text-stone-400" />
+                </div>
+
+                <div className="p-1 space-y-0.5">
+                  {languages.map((item) => {
+                    const isSelected = language === item.code;
+                    return (
+                      <button
+                        key={item.code}
+                        type="button"
+                        onClick={() => {
+                          setLanguage(item.code);
+                          setIsLangMenuOpen(false);
+                        }}
+                        className={`cursor-pointer w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-xs font-bold transition ${isSelected
+                          ? 'bg-red-50 text-[#D9383A]'
+                          : 'text-stone-700 hover:bg-stone-50 hover:text-stone-900'
+                          }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-base leading-none">{item.flag}</span>
+                          <div className="text-left leading-tight">
+                            <div className="font-bold text-xs">{item.label}</div>
+                            <div className="text-[10px] text-stone-400 font-medium">
+                              {item.subLabel}
+                            </div>
+                          </div>
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-[#D9383A] shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Quick Access to Newly Placed / Active Order (Mobile) */}
@@ -386,20 +445,18 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={handleViewRecentOrder}
-              className={`md:hidden cursor-pointer relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition border shadow-2xs ${
-                customerView === 'order_success' && activeOrder?.id === recentOrder.id
-                  ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
-                  : 'bg-white hover:bg-stone-50 text-stone-800 border-stone-200'
-              }`}
+              className={`md:hidden cursor-pointer relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-bold transition border shadow-2xs ${customerView === 'order_success' && activeOrder?.id === recentOrder.id
+                ? 'bg-amber-50 text-amber-950 border-amber-300 ring-2 ring-amber-100'
+                : 'bg-white hover:bg-stone-50 text-stone-800 border-stone-200'
+                }`}
               title={t('nav.trackMobileOrderTitle', { orderNumber: recentOrder.orderNumber })}
             >
               <span className="relative flex h-2 w-2 shrink-0">
                 {recentOrder.status !== 'COMPLETED' && (
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
                 )}
-                <span className={`relative inline-flex rounded-full h-2 w-2 ${
-                  recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
-                }`} />
+                <span className={`relative inline-flex rounded-full h-2 w-2 ${recentOrder.status === 'COMPLETED' ? 'bg-stone-400' : 'bg-amber-500'
+                  }`} />
               </span>
               <Package className="w-3.5 h-3.5 text-[#D9383A]" />
               <span className="text-[11px] font-black font-mono">{t('nav.recentOrder')}</span>

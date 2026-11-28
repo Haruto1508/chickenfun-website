@@ -34,7 +34,9 @@
     "trackOrderTitle": "Track latest order: {{orderNumber}}",
     "trackMobileOrderTitle": "Track order {{orderNumber}}",
     "pointsWalletLabel": "Points Wallet:",
-    "orders": "Orders"
+    "orders": "Orders",
+    "language": "Language",
+    "selectLanguage": "Select language"
   },
   "auth": {
     "loginTitle": "Sign In with Google",

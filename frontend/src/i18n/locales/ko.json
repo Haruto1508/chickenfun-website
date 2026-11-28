@@ -34,7 +34,9 @@
     "trackOrderTitle": "최근 주문 진행상태 확인: {{orderNumber}}",
     "trackMobileOrderTitle": "주문 배달 조회: {{orderNumber}}",
     "pointsWalletLabel": "포인트 지갑:",
-    "orders": "주문"
+    "orders": "주문",
+    "language": "언어 (Language)",
+    "selectLanguage": "언어 선택"
   },
   "auth": {
     "loginTitle": "Google 계정 로그인",

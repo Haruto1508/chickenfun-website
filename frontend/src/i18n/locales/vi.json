@@ -34,7 +34,9 @@
     "trackOrderTitle": "Xem tiến trình đơn hàng mới: {{orderNumber}}",
     "trackMobileOrderTitle": "Theo dõi đơn hàng {{orderNumber}}",
     "pointsWalletLabel": "Ví điểm:",
-    "orders": "Đơn hàng"
+    "orders": "Đơn hàng",
+    "language": "Ngôn ngữ",
+    "selectLanguage": "Chọn ngôn ngữ"
   },
   "auth": {
     "loginTitle": "Đăng Nhập Tài Khoản Google",
