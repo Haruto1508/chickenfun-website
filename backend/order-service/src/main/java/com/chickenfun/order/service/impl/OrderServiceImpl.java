@@ -1,6 +1,8 @@
 package com.chickenfun.order.service.impl;
 
+import com.chickenfun.order.dto.CreateOrderRequestDto;
 import com.chickenfun.order.dto.OrderDto;
+import com.chickenfun.order.dto.PageResponse;
 import com.chickenfun.order.entity.Order;
 import com.chickenfun.order.entity.OrderItem;
 import com.chickenfun.order.exception.AppException;
@@ -43,20 +45,21 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public OrderDto getOrderById(String id) {
-        return orderRepository.findById(id)
+    public OrderDto getOrderById(String identifier) {
+        return orderRepository.findByPublicId(identifier)
+                .or(() -> orderRepository.findById(identifier))
                 .map(this::mapToDto)
-                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND, "Không tìm thấy đơn hàng với mã: " + id));
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND, "Không tìm thấy đơn hàng với mã: " + identifier));
     }
 
     @Override
-    public OrderDto createOrder(OrderDto request) {
+    public OrderDto createOrder(CreateOrderRequestDto request) {
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw new AppException(ErrorCode.ORDER_ITEMS_EMPTY);
         }
 
-        for (OrderDto.OrderItemDto item : request.getItems()) {
-            if (item.getQuantity() <= 0) {
+        for (CreateOrderRequestDto.CreateOrderItemRequestDto item : request.getItems()) {
+            if (item.getQuantity() == null || item.getQuantity() <= 0) {
                 throw new AppException(ErrorCode.ORDER_ITEM_QUANTITY_INVALID);
             }
         }
@@ -70,17 +73,14 @@ public class OrderServiceImpl implements OrderService {
             }
         }
 
-        String orderId = (request.getId() != null && !request.getId().isBlank())
-                ? request.getId()
-                : "ord_" + System.currentTimeMillis();
+        // Tự động sinh ID nội bộ (Primary Key) và mã định danh công khai (Public ID)
+        String orderId = "ord_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         int randSuffix = 100 + new Random().nextInt(900);
         String prefix = "DELIVERY".equalsIgnoreCase(request.getOrderType()) ? "JB" : "POS";
         String orderNumber = prefix + "-" + dateStr + "-" + randSuffix;
-        String publicId = (request.getPublicId() != null && !request.getPublicId().isBlank())
-                ? request.getPublicId()
-                : "ord_pub_" + dateStr + "_" + randSuffix;
+        String publicId = "ord_pub_" + dateStr + "_" + randSuffix;
 
         int earnedPoints = (request.getSubtotal() != null)
                 ? (int) (request.getSubtotal().doubleValue() * 0.05)
@@ -91,7 +91,6 @@ public class OrderServiceImpl implements OrderService {
                 .publicId(publicId)
                 .orderNumber(orderNumber)
                 .orderType(request.getOrderType() != null ? request.getOrderType() : "DELIVERY")
-                .userId(request.getUserId())
                 .userPublicId(request.getUserPublicId())
                 .customerName(request.getCustomerName() != null ? request.getCustomerName() : "Khách lẻ")
                 .customerPhone(request.getCustomerPhone())
@@ -120,9 +119,8 @@ public class OrderServiceImpl implements OrderService {
             String en = i.getProductName() != null ? i.getProductName().getEn() : vi;
             String ko = i.getProductName() != null ? i.getProductName().getKo() : vi;
             return OrderItem.builder()
-                    .id(i.getId() != null ? i.getId() : UUID.randomUUID().toString())
+                    .id("item_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12))
                     .order(order)
-                    .productId(i.getProductId())
                     .productPublicId(i.getProductPublicId())
                     .productNameVi(vi)
                     .productNameEn(en)
@@ -150,7 +148,8 @@ public class OrderServiceImpl implements OrderService {
             throw new AppException(ErrorCode.ORDER_STATUS_INVALID, "Trạng thái đơn hàng không hợp lệ: " + newStatus);
         }
 
-        Order order = orderRepository.findById(id)
+        Order order = orderRepository.findByPublicId(id)
+                .or(() -> orderRepository.findById(id))
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND, "Không tìm thấy đơn hàng với id: " + id));
 
         String currentStatus = order.getStatus() != null ? order.getStatus().toUpperCase() : "";

@@ -58,9 +58,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
     setIsProcessing(true);
     try {
       const orderItems = ticketItems.map((item) => ({
-        id: item.cartItemId,
-        productId: item.productId,
-        productPublicId: item.productPublicId,
+        productPublicId: item.productPublicId || item.productId,
         productName: item.product.name,
         unitPrice: item.unitPrice,
         quantity: item.quantity,
@@ -77,7 +75,6 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
       const newOrder = await placeOrder({
         orderType,
-        userId: linkedMember?.id,
         userPublicId: linkedMember?.publicId,
         customerName: linkedMember?.name || customerName || 'Khách lẻ',
         customerPhone: linkedMember?.phone,

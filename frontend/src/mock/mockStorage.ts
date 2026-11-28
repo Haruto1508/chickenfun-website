@@ -1,4 +1,15 @@
-import { Category, Product, Order, User, Voucher, DeliveryAddress, PageResponse, paginate } from '../types';
+import {
+  Category,
+  Product,
+  Order,
+  User,
+  Voucher,
+  DeliveryAddress,
+  PageResponse,
+  paginate,
+  CreateOrderRequest,
+  OrderItem
+} from '../types';
 import {
   INITIAL_CATEGORIES,
   INITIAL_PRODUCTS,
@@ -380,7 +391,7 @@ export const MockStorage = {
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
   },
 
-  createOrder(orderData: Omit<Order, 'id' | 'publicId' | 'orderNumber' | 'createdAt' | 'updatedAt'>): Order {
+  createOrder(orderData: CreateOrderRequest): Order {
     const orders = this.getOrders();
     const timestamp = Date.now();
     const randomSuffix = Math.floor(100 + Math.random() * 900);
@@ -390,11 +401,24 @@ export const MockStorage = {
     // 100 points = 100 VND -> 5% earned from subtotal
     const calculatedPointsEarned = Math.round(orderData.subtotal * 0.05);
 
+    const items: OrderItem[] = orderData.items.map((item, idx) => ({
+      id: `item_${timestamp}_${idx}`,
+      productId: item.productPublicId,
+      productPublicId: item.productPublicId,
+      productName: item.productName,
+      unitPrice: item.unitPrice,
+      quantity: item.quantity,
+      customizationNote: item.customizationNote,
+      totalPrice: item.totalPrice
+    }));
+
     const newOrder: Order = {
       ...orderData,
       id: `ord_${timestamp}`,
       publicId: `ord_pub_${dateFormatted}_${randomSuffix}`,
       orderNumber: `${prefix}-${dateFormatted}-${randomSuffix}`,
+      status: orderData.status || 'PENDING',
+      items,
       pointsEarned: calculatedPointsEarned,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()

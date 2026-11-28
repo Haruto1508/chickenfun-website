@@ -1,5 +1,6 @@
 package com.chickenfun.order.service;
 
+import com.chickenfun.order.dto.CreateOrderRequestDto;
 import com.chickenfun.order.dto.OrderDto;
 import com.chickenfun.order.dto.PageResponse;
 import org.springframework.data.domain.Pageable;
@@ -10,6 +11,6 @@ public interface OrderService {
     List<OrderDto> getAllOrders();
     PageResponse<OrderDto> getAllOrdersPaged(Pageable pageable);
     OrderDto getOrderById(String id);
-    OrderDto createOrder(OrderDto request);
+    OrderDto createOrder(CreateOrderRequestDto request);
     OrderDto updateOrderStatus(String id, String newStatus);
 }

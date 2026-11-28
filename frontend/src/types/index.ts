@@ -136,6 +136,39 @@ export type PaymentMethod = 'CASH' | 'QR_TRANSFER' | 'CARD';
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED';
 
+export interface CreateOrderItemRequest {
+  productPublicId: string;
+  productName: MultiLangText;
+  unitPrice: number;
+  quantity: number;
+  customizationNote?: string;
+  totalPrice: number;
+}
+
+export interface CreateOrderRequest {
+  orderType: OrderType;
+  userPublicId?: string;
+  customerName: string;
+  customerPhone?: string;
+  deliveryAddress?: string;
+  customerNote?: string;
+  items: CreateOrderItemRequest[];
+  subtotal: number;
+  tax: number;
+  deliveryFee: number;
+  discount: number;
+  voucherCode?: string;
+  voucherDiscount: number;
+  pointsUsed: number;
+  pointsDiscount: number;
+  pointsEarned?: number;
+  totalAmount: number;
+  status?: OrderStatus;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  cashierName?: string;
+}
+
 export interface OrderItem {
   id: string;
   productId: string;

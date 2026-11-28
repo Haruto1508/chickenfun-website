@@ -49,7 +49,7 @@ public class OrderController {
 
     @PostMapping
     @PreAuthorize("permitAll()")
-    public ResponseEntity<OrderDto> createOrder(@RequestBody OrderDto request) {
+    public ResponseEntity<OrderDto> createOrder(@jakarta.validation.Valid @RequestBody com.chickenfun.order.dto.CreateOrderRequestDto request) {
         return ResponseEntity.ok(orderService.createOrder(request));
     }
 

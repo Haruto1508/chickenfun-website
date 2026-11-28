@@ -45,23 +45,24 @@ class OrderServiceTest {
     @InjectMocks
     private OrderServiceImpl orderService;
 
-    private OrderDto validOrderRequest;
+    private com.chickenfun.order.dto.CreateOrderRequestDto validOrderRequest;
 
     /**
      * Chuẩn bị dữ liệu đơn hàng mẫu hợp lệ trước mỗi bài test
      */
     @BeforeEach
     void setUp() {
-        OrderDto.OrderItemDto item = OrderDto.OrderItemDto.builder()
-                .productId("prod_chk_1pc")
+        com.chickenfun.order.dto.CreateOrderRequestDto.CreateOrderItemRequestDto item = com.chickenfun.order.dto.CreateOrderRequestDto.CreateOrderItemRequestDto.builder()
+                .productPublicId("prod_chk_1pc")
                 .quantity(2)
                 .unitPrice(BigDecimal.valueOf(36000))
                 .totalPrice(BigDecimal.valueOf(72000))
                 .productName(OrderDto.MultiLangTextDto.builder().vi("1 Miếng Gà Rán Giòn Cay").build())
                 .build();
 
-        validOrderRequest = OrderDto.builder()
+        validOrderRequest = com.chickenfun.order.dto.CreateOrderRequestDto.builder()
                 .orderType("DELIVERY")
+                .userPublicId("usr_an_nguyen_98")
                 .customerName("Nguyen Van An")
                 .customerPhone("0912345678")
                 .deliveryAddress("720A Dien Bien Phu, Binh Thanh")
@@ -128,6 +129,22 @@ class OrderServiceTest {
         OrderDto updated = orderService.updateOrderStatus("ord_test_01", "PREPARING");
 
         // [ASSERT]: Trạng thái mới phải là PREPARING
+        assertEquals("PREPARING", updated.getStatus());
+    }
+
+    @Test
+    @DisplayName("4b. Cập nhật trạng thái đơn hàng thông qua publicId thành công")
+    void testUpdateOrderStatus_ByPublicId() {
+        Order existingOrder = Order.builder()
+                .id("ord_internal_01")
+                .publicId("ord_pub_20261128_999")
+                .status("PENDING")
+                .build();
+
+        when(orderRepository.findByPublicId("ord_pub_20261128_999")).thenReturn(Optional.of(existingOrder));
+        when(orderRepository.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OrderDto updated = orderService.updateOrderStatus("ord_pub_20261128_999", "PREPARING");
         assertEquals("PREPARING", updated.getStatus());
     }
 

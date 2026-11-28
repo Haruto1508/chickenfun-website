@@ -1,4 +1,4 @@
-import { Order, OrderStatus, PageResponse } from '../types';
+import { Order, OrderStatus, PageResponse, CreateOrderRequest } from '../types';
 import { isMockEnabled, API_BASE_URL, getAuthHeaders } from './config';
 import { MockStorage } from '../mock/mockStorage';
 
@@ -46,9 +46,7 @@ export const orderService = {
     }
   },
 
-  async createOrder(
-    orderData: Omit<Order, 'id' | 'publicId' | 'orderNumber' | 'createdAt' | 'updatedAt'>
-  ): Promise<Order> {
+  async createOrder(orderData: CreateOrderRequest): Promise<Order> {
     if (isMockEnabled()) {
       return Promise.resolve(MockStorage.createOrder(orderData));
     }

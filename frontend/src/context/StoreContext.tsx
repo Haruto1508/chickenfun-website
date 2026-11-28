@@ -13,7 +13,8 @@ import {
   User,
   Voucher,
   DeliveryAddress,
-  CustomerPageView
+  CustomerPageView,
+  CreateOrderRequest
 } from '../types';
 import { productService } from '../services/productService';
 import { orderService } from '../services/orderService';
@@ -117,7 +118,7 @@ interface StoreContextType {
   // Modals & Actions
   isCartDrawerOpen: boolean;
   setIsCartDrawerOpen: (open: boolean) => void;
-  placeOrder: (orderData: Omit<Order, 'id' | 'publicId' | 'orderNumber' | 'createdAt' | 'updatedAt'>) => Promise<Order>;
+  placeOrder: (orderData: CreateOrderRequest) => Promise<Order>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
   updateProduct: (product: Product) => Promise<void>;
   toggleProductStock: (productId: string) => Promise<void>;
@@ -897,7 +898,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Order actions
   const placeOrder = async (
-    orderData: Omit<Order, 'id' | 'publicId' | 'orderNumber' | 'createdAt' | 'updatedAt'>
+    orderData: CreateOrderRequest
   ): Promise<Order> => {
     if (!orderData.items || orderData.items.length === 0) {
       const msg = 'Đơn hàng phải có ít nhất 1 món ăn!';
@@ -911,9 +912,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       throw new Error(msg);
     }
 
-    const enrichedOrderData = {
+    const enrichedOrderData: CreateOrderRequest = {
       ...orderData,
-      userId: currentUser?.id,
       userPublicId: currentUser?.publicId,
       voucherCode: appliedVoucher?.code,
       voucherDiscount: voucherDiscountAmount,

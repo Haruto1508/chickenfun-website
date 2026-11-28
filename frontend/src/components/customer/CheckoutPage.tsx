@@ -167,16 +167,13 @@ export const CheckoutPage: React.FC = () => {
     try {
       const order = await placeOrder({
         orderType,
-        userId: currentUser?.id,
         userPublicId: currentUser?.publicId,
         customerName,
         customerPhone,
         deliveryAddress,
         customerNote: driverNote.trim() || undefined,
         items: cart.map((item) => ({
-          id: `item_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-          productId: item.productId,
-          productPublicId: item.productPublicId,
+          productPublicId: item.productPublicId || item.productId,
           productName: item.product.name,
           unitPrice: item.unitPrice,
           quantity: item.quantity,
@@ -200,7 +197,6 @@ export const CheckoutPage: React.FC = () => {
         pointsDiscount: usePoints ? pointsDiscountAmount : 0,
         pointsEarned: potentialPointsEarned,
         totalAmount: finalTotal,
-        status: 'PENDING',
         paymentMethod,
         paymentStatus: paymentMethod === 'CASH' ? 'PENDING' : 'PAID'
       });
