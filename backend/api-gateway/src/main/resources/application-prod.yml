@@ -1,0 +1,50 @@
+# ==============================================================================
+# API GATEWAY - PROFILE: PROD (Production Environment)
+# ==============================================================================
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: product-service-categories
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/categories/**
+
+        - id: product-service-products
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/products/**
+
+        - id: product-service-uploads
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/uploads/**
+
+        - id: order-service-orders
+          uri: ${ORDER_SERVICE_URL:lb://order-service}
+          predicates:
+            - Path=/api/v1/orders/**
+
+        - id: order-service-addresses
+          uri: ${ORDER_SERVICE_URL:lb://order-service}
+          predicates:
+            - Path=/api/v1/addresses/**
+
+        - id: user-service
+          uri: ${USER_SERVICE_URL:lb://user-service}
+          predicates:
+            - Path=/api/v1/users/**
+
+        - id: voucher-service
+          uri: ${VOUCHER_SERVICE_URL:lb://voucher-service}
+          predicates:
+            - Path=/api/v1/vouchers/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

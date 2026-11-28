@@ -1,0 +1,373 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  ShoppingBag,
+  Globe,
+  Database,
+  ChevronDown,
+  Package,
+  MapPin,
+  Ticket,
+  LogOut,
+  Utensils,
+  User as UserIcon
+} from 'lucide-react';
+import { useStore } from '../../context/StoreContext';
+import { LanguageCode } from '../../types';
+
+export const Navbar: React.FC = () => {
+  const { t } = useTranslation();
+  const {
+    role,
+    setRole,
+    language,
+    setLanguage,
+    isMock,
+    toggleMock,
+    currentUser,
+    setIsAuthModalOpen,
+    cartItemCount,
+    customerView,
+    activeProduct,
+    profileInitialTab,
+    setCustomerView,
+    goToHome,
+    goToCheckout,
+    goToCart,
+    goToOrderHistory,
+    goToProfile,
+    goToAddresses,
+    goToVouchers,
+    goToLogin,
+    goToRegister,
+    logout
+  } = useStore();
+
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const languages: { code: LanguageCode; label: string }[] = [
+    { code: 'vi', label: 'VI - Tiếng Việt' },
+    { code: 'en', label: 'EN - English' },
+    { code: 'ko', label: 'KO - 한국어' }
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-stone-200/90 transition-colors">
+      {/* Top micro bar with clean lines and refined typography */}
+      <div className="bg-[#FAF7F2] border-b border-stone-200/60 text-[11px] text-stone-600 py-1.5 px-4 sm:px-8 flex justify-between items-center">
+        <div className="flex items-center gap-3">
+          <span className="font-semibold text-stone-800">
+            {t('app.deliveryHotline')}
+          </span>
+          <span className="text-stone-300">|</span>
+          <span className="hidden sm:inline font-medium text-stone-500">
+            Tích điểm ẩm thực: 100 pt = 100 đ • Hoàn 5% mỗi đơn
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => toggleMock()}
+            className={`cursor-pointer px-2.5 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-1.5 border ${isMock
+              ? 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+              : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+              }`}
+            title={t('app.toggleMock')}
+          >
+            <Database className="w-2.5 h-2.5" />
+            <span>{isMock ? t('app.mockModeActive') : t('app.liveApiActive')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Main Navigation Bar */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-2">
+        {/* Brand Logo with Structural Lines & Typographic Hierarchy */}
+        <a
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            goToHome();
+          }}
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group shrink-0"
+          title="Về trang chủ ChickenFun"
+        >
+          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#D9383A] text-white flex items-center justify-center font-black text-xs sm:text-sm tracking-wider shadow-sm group-hover:bg-[#c42f31] transition">
+            CF
+          </div>
+
+          <div className="flex flex-col">
+            <div className="flex items-center gap-1.5 sm:gap-2 leading-none">
+              <span className="font-brand font-black text-lg sm:text-2xl tracking-tight text-stone-900 group-hover:text-[#D9383A] transition">
+                CHICKEN<span className="text-[#D9383A]">FUN</span>
+              </span>
+              <span className="hidden md:inline text-[9px] font-extrabold tracking-widest text-stone-400 border border-stone-200 px-1.5 py-0.5 rounded uppercase">
+                RESTAURANT
+              </span>
+            </div>
+            <span className="text-[10px] text-stone-400 font-medium tracking-wide mt-0.5 hidden lg:block">
+              {t('app.tagline')}
+            </span>
+          </div>
+        </a>
+
+        {/* Customer Header Links */}
+        {role === 'customer' && (
+          <nav className="hidden md:flex items-center gap-1">
+            <button
+              type="button"
+              onClick={goToHome}
+              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'menu' && !activeProduct
+                ? 'bg-red-50 text-[#D9383A]'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+            >
+              <Utensils className="w-3.5 h-3.5" />
+              <span>Thực đơn</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goToVouchers}
+              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'vouchers'
+                ? 'bg-red-50 text-[#D9383A]'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+            >
+              <Ticket className="w-3.5 h-3.5" />
+              <span>Kho Voucher</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goToAddresses}
+              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'profile' && profileInitialTab === 'addresses'
+                ? 'bg-red-50 text-[#D9383A]'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              <span>Sổ địa chỉ</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={goToOrderHistory}
+              className={`cursor-pointer px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${customerView === 'order_history'
+                ? 'bg-red-50 text-[#D9383A]'
+                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-50'
+                }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>Đơn hàng</span>
+            </button>
+          </nav>
+        )}
+
+        {/* Right Controls - Clean & Minimal */}
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          {/* User Account & History Merged Hub */}
+          {currentUser ? (
+            <div className="relative" ref={userMenuRef}>
+              <button
+                type="button"
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="cursor-pointer flex items-center gap-2 bg-white hover:bg-stone-50 p-1.5 sm:pr-3 rounded-xl border border-stone-200 shadow-2xs transition text-left"
+              >
+                <img
+                  src={currentUser.avatarUrl}
+                  alt={currentUser.name}
+                  className="w-7 h-7 rounded-lg object-cover border border-stone-200"
+                />
+                <div className="hidden sm:block">
+                  <div className="text-[11px] font-bold text-stone-900 leading-tight truncate max-w-[90px]">
+                    {currentUser.name}
+                  </div>
+                  <div className="text-[10px] text-amber-800 font-extrabold leading-none mt-0.5">
+                    {currentUser.points.toLocaleString()} pts
+                  </div>
+                </div>
+                <ChevronDown className={`w-3.5 h-3.5 text-stone-400 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {/* User Account Dropdown Menu */}
+              {isUserMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-stone-200/90 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="px-4 py-2 border-b border-stone-100">
+                    <p className="text-xs font-black text-stone-900 truncate">{currentUser.name}</p>
+                    <p className="text-[10px] text-stone-400 font-mono truncate">{currentUser.email}</p>
+                    <div className="mt-1.5 inline-flex items-center gap-1 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded text-[10px] font-bold text-amber-900">
+                      <span>Ví điểm:</span>
+                      <span className="font-mono font-black text-[#D9383A]">{currentUser.points.toLocaleString()} pts</span>
+                    </div>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        goToOrderHistory();
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
+                    >
+                      <Package className="w-4 h-4 text-stone-400" />
+                      <span>Lịch sử mua hàng</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        goToProfile('addresses');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
+                    >
+                      <MapPin className="w-4 h-4 text-stone-400" />
+                      <span>Sổ địa chỉ nhận hàng</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        goToVouchers();
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-red-50/50 hover:text-[#D9383A] flex items-center gap-2.5 transition"
+                    >
+                      <Ticket className="w-4 h-4 text-stone-400" />
+                      <span>Kho voucher ưu đãi</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        goToProfile('orders');
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-stone-700 hover:bg-stone-50 flex items-center gap-2.5 transition"
+                    >
+                      <UserIcon className="w-4 h-4 text-stone-400" />
+                      <span>Thông tin tài khoản</span>
+                    </button>
+                  </div>
+
+                  <div className="pt-1 border-t border-stone-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout();
+                        setIsUserMenuOpen(false);
+                      }}
+                      className="cursor-pointer w-full px-4 py-2 text-left text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2.5 transition"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{t('auth.logout')}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={goToVouchers}
+                className="hidden sm:inline-flex md:hidden cursor-pointer items-center gap-1 text-xs font-bold text-stone-600 hover:text-[#D9383A] px-2.5 py-1.5 rounded-xl border border-stone-200 transition"
+                title="Kho Voucher"
+              >
+                <Ticket className="w-3.5 h-3.5 text-stone-400" />
+                <span>Voucher</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={goToAddresses}
+                className="hidden sm:inline-flex md:hidden cursor-pointer items-center gap-1 text-xs font-bold text-stone-600 hover:text-[#D9383A] px-2.5 py-1.5 rounded-xl border border-stone-200 transition"
+                title="Sổ địa chỉ"
+              >
+                <MapPin className="w-3.5 h-3.5 text-stone-400" />
+                <span>Địa chỉ</span>
+              </button>
+
+              {/* Login & Register Buttons */}
+              <button
+                type="button"
+                onClick={goToLogin}
+                className={`cursor-pointer flex items-center gap-1.5 font-bold text-xs px-3 sm:px-3.5 py-2 rounded-xl border transition shadow-2xs ${customerView === 'login'
+                  ? 'bg-red-50 text-[#D9383A] border-[#D9383A]'
+                  : 'bg-white text-stone-800 hover:bg-stone-50 border-stone-200 hover:border-[#D9383A]'
+                  }`}
+                title="Đăng nhập tài khoản"
+              >
+                <UserIcon className="w-3.5 h-3.5 text-[#D9383A]" />
+                <span>{t('nav.login')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={goToRegister}
+                className={`cursor-pointer hidden sm:flex items-center gap-1.5 font-bold text-xs px-3.5 py-2 rounded-xl transition shadow-xs ${customerView === 'register'
+                  ? 'bg-[#b82b2d] text-white ring-2 ring-red-200'
+                  : 'bg-[#D9383A] hover:bg-[#c42f31] text-white'
+                  }`}
+                title="Đăng ký tài khoản mới"
+              >
+                <span>Đăng ký</span>
+              </button>
+            </div>
+          )}
+
+          {/* Language Selector */}
+          <div className="relative flex items-center bg-stone-100 rounded-xl px-2 sm:px-2.5 py-1.5 border border-stone-200">
+            <Globe className="w-3.5 h-3.5 text-stone-500 mr-1 sm:mr-1.5" />
+            <select
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as LanguageCode)}
+              className="bg-transparent text-stone-800 text-xs font-bold focus:outline-none cursor-pointer pr-0.5 uppercase"
+            >
+              <option value="vi" className="bg-white text-stone-800">
+                VI
+              </option>
+              <option value="en" className="bg-white text-stone-800">
+                EN
+              </option>
+              <option value="ko" className="bg-white text-stone-800">
+                KO
+              </option>
+            </select>
+          </div>
+
+          {/* Dedicated Cart Trigger */}
+          {role === 'customer' && (
+            <button
+              type="button"
+              onClick={goToCart}
+              className="cursor-pointer relative flex items-center gap-1.5 sm:gap-2 bg-[#D9383A] hover:bg-[#c42f31] text-white font-black px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl shadow-sm active:scale-95 transition"
+            >
+              <ShoppingBag className="w-4 h-4" />
+              <span className="hidden sm:inline text-xs sm:text-sm">{t('nav.cart')}</span>
+              {cartItemCount > 0 && (
+                <span className="bg-white text-[#D9383A] text-[10px] sm:text-[11px] font-black rounded-full h-4.5 min-w-4.5 sm:h-5 sm:min-w-5 px-1 sm:px-1.5 flex items-center justify-center shadow-xs">
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};

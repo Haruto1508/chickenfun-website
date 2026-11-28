@@ -1,0 +1,195 @@
+services:
+  # -------------------------------------------------------------
+  # 1. PostgreSQL Database
+  # -------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: chickenfun-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT}:${POSTGRES_PORT}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------
+  # 2. Eureka Discovery Server (Spring Cloud Eureka)
+  # -------------------------------------------------------------
+  eureka-server:
+    build:
+      context: ./backend
+      dockerfile: eureka-server/Dockerfile
+    container_name: chickenfun-eureka-server
+    restart: always
+    environment:
+      SERVER_PORT: ${EUREKA_PORT}
+    ports:
+      - "${EUREKA_PORT}:${EUREKA_PORT}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:${EUREKA_PORT}/actuator/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # -------------------------------------------------------------
+  # 3. Product Service (Spring Boot 3)
+  # -------------------------------------------------------------
+  product-service:
+    build:
+      context: ./backend
+      dockerfile: product-service/Dockerfile
+    container_name: chickenfun-product-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SERVER_PORT: ${PRODUCT_SERVICE_PORT}
+      EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      APP_USE_MOCK_DATA: ${APP_USE_MOCK_DATA}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY}
+      R2_BUCKET_NAME: ${R2_BUCKET_NAME}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL}
+    ports:
+      - "${PRODUCT_SERVICE_PORT}:${PRODUCT_SERVICE_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # -------------------------------------------------------------
+  # 4. Order Service (Spring Boot 3)
+  # -------------------------------------------------------------
+  order-service:
+    build:
+      context: ./backend
+      dockerfile: order-service/Dockerfile
+    container_name: chickenfun-order-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SERVER_PORT: ${ORDER_SERVICE_PORT}
+      EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+    ports:
+      - "${ORDER_SERVICE_PORT}:${ORDER_SERVICE_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # -------------------------------------------------------------
+  # 5. User Service (Spring Boot 3)
+  # -------------------------------------------------------------
+  user-service:
+    build:
+      context: ./backend
+      dockerfile: user-service/Dockerfile
+    container_name: chickenfun-user-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SERVER_PORT: ${USER_SERVICE_PORT}
+      EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      APP_USE_MOCK_DATA: ${APP_USE_MOCK_DATA}
+    ports:
+      - "${USER_SERVICE_PORT}:${USER_SERVICE_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # -------------------------------------------------------------
+  # 6. Voucher Service (Spring Boot 3)
+  # -------------------------------------------------------------
+  voucher-service:
+    build:
+      context: ./backend
+      dockerfile: voucher-service/Dockerfile
+    container_name: chickenfun-voucher-service
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SERVER_PORT: ${VOUCHER_SERVICE_PORT}
+      EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      APP_USE_MOCK_DATA: ${APP_USE_MOCK_DATA}
+    ports:
+      - "${VOUCHER_SERVICE_PORT}:${VOUCHER_SERVICE_PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+  # -------------------------------------------------------------
+  # 7. API Gateway (Spring Cloud Gateway)
+  # -------------------------------------------------------------
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: api-gateway/Dockerfile
+    container_name: chickenfun-api-gateway
+    restart: always
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SERVER_PORT: ${GATEWAY_PORT}
+      EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+    ports:
+      - "${GATEWAY_PORT}:${GATEWAY_PORT}"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      product-service:
+        condition: service_started
+      order-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      voucher-service:
+        condition: service_started
+
+  # -------------------------------------------------------------
+  # 8. Frontend (React + Vite + Tailwind)
+  # -------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_USE_MOCK: ${VITE_USE_MOCK}
+        VITE_API_URL: ${VITE_API_URL}
+    container_name: chickenfun-frontend
+    restart: always
+    environment:
+      VITE_USE_MOCK: ${VITE_USE_MOCK}
+      VITE_API_URL: ${VITE_API_URL}
+    ports:
+      - "${FRONTEND_PORT}:80"
+    depends_on:
+      - api-gateway
+
+volumes:
+  postgres_data:

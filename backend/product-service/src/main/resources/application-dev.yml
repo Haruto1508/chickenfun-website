@@ -1,0 +1,30 @@
+# ==============================================================================
+# PRODUCT SERVICE - PROFILE: DEV (Local Development)
+# ==============================================================================
+server:
+  port: ${SERVER_PORT:8081}
+
+spring:
+  datasource:
+    url: ${PRODUCT_DATASOURCE_URL:${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/chickenfun_product}}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres_password}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+app:
+  mock-data:
+    enabled: ${APP_USE_MOCK_DATA:true}
+  r2:
+    account-id: ${R2_ACCOUNT_ID:}
+    access-key-id: ${R2_ACCESS_KEY_ID:}
+    secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    bucket-name: ${R2_BUCKET_NAME:chickenfun-media}
+    public-url: ${R2_PUBLIC_URL:https://pub-chickenfun.r2.dev}

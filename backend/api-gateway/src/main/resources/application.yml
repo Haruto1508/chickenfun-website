@@ -1,0 +1,66 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # Route to Product Service
+        - id: product-service-categories
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/categories/**
+
+        - id: product-service-products
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/products/**
+
+        - id: product-service-uploads
+          uri: ${PRODUCT_SERVICE_URL:lb://product-service}
+          predicates:
+            - Path=/api/v1/uploads/**
+
+        # Route to Order Service
+        - id: order-service-orders
+          uri: ${ORDER_SERVICE_URL:lb://order-service}
+          predicates:
+            - Path=/api/v1/orders/**
+
+        - id: order-service-addresses
+          uri: ${ORDER_SERVICE_URL:lb://order-service}
+          predicates:
+            - Path=/api/v1/addresses/**
+
+        # Route to User Service
+        - id: user-service
+          uri: ${USER_SERVICE_URL:lb://user-service}
+          predicates:
+            - Path=/api/v1/users/**
+
+        # Route to Voucher Service
+        - id: voucher-service
+          uri: ${VOUCHER_SERVICE_URL:lb://voucher-service}
+          predicates:
+            - Path=/api/v1/vouchers/**
+
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
