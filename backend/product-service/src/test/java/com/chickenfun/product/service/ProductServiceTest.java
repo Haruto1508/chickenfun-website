@@ -141,4 +141,23 @@ class ProductServiceTest {
         assertEquals(0, result.getPage());
         assertEquals(1, result.getPageNumber());
     }
+
+    @Test
+    @DisplayName("7. getAllProducts phân nhánh linh hoạt giữa phân trang và danh sách")
+    void testGetAllProducts_Branching() {
+        org.springframework.data.domain.Page<Product> paged = new org.springframework.data.domain.PageImpl<>(
+                List.of(product),
+                org.springframework.data.domain.PageRequest.of(0, 8),
+                1
+        );
+        when(productRepository.findAll(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(paged);
+
+        Object pagedRes = productService.getAllProducts(null, 0, 8);
+        assertInstanceOf(com.chickenfun.product.dto.PageResponse.class, pagedRes);
+
+        when(productRepository.findAll()).thenReturn(List.of(product));
+        Object unpagedRes = productService.getAllProducts(null, null, null);
+        assertInstanceOf(List.class, unpagedRes);
+    }
 }

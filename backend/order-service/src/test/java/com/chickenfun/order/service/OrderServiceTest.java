@@ -210,4 +210,33 @@ class OrderServiceTest {
         assertTrue(result.isFirst());
         assertTrue(result.isLast());
     }
+
+    @Test
+    @DisplayName("8. getAllOrders phân nhánh đúng giữa chế độ phân trang và chế độ lấy toàn bộ")
+    void testGetAllOrders_Branching() {
+        Order sampleOrder = Order.builder()
+                .id("ord_test_01")
+                .publicId("ord_test_pub_01")
+                .customerName("Nguyen Van An")
+                .status("PENDING")
+                .totalAmount(BigDecimal.valueOf(87000))
+                .build();
+
+        // 1. Khi có page & size -> Trả về PageResponse
+        org.springframework.data.domain.Page<Order> paged = new org.springframework.data.domain.PageImpl<>(
+                List.of(sampleOrder),
+                org.springframework.data.domain.PageRequest.of(0, 5),
+                1
+        );
+        when(orderRepository.findAllByOrderByCreatedAtDesc(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(paged);
+
+        Object pagedResult = orderService.getAllOrders(0, 5);
+        assertInstanceOf(com.chickenfun.order.dto.PageResponse.class, pagedResult);
+
+        // 2. Khi page == null -> Trả về List
+        when(orderRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(sampleOrder));
+        Object unpagedResult = orderService.getAllOrders(null, null);
+        assertInstanceOf(List.class, unpagedResult);
+    }
 }

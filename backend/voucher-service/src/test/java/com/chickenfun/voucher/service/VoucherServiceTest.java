@@ -19,8 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.chickenfun.voucher.dto.VoucherResponseDto;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -323,5 +325,24 @@ class VoucherServiceTest {
         assertEquals(1, result.getTotalPages());
         assertEquals(0, result.getPage());
         assertEquals(1, result.getPageNumber());
+    }
+
+    @Test
+    @DisplayName("11. getActiveVouchers phân nhánh giữa phân trang và danh sách")
+    void testGetActiveVouchers_Branching() {
+        org.springframework.data.domain.Page<Voucher> paged = new org.springframework.data.domain.PageImpl<>(
+                List.of(percentVoucher),
+                org.springframework.data.domain.PageRequest.of(0, 6),
+                1
+        );
+        when(voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(paged);
+
+        Object pagedRes = voucherService.getActiveVouchers(0, 6);
+        assertInstanceOf(com.chickenfun.voucher.dto.PageResponse.class, pagedRes);
+
+        when(voucherRepository.findByIsActiveTrueOrderByPointsCostAsc()).thenReturn(List.of(percentVoucher));
+        Object unpagedRes = voucherService.getActiveVouchers(null, null);
+        assertInstanceOf(List.class, unpagedRes);
     }
 }
