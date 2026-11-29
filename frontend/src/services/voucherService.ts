@@ -12,7 +12,8 @@ export const voucherService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, falling back to mock vouchers:', err);
       return MockStorage.getVouchers();
@@ -28,10 +29,11 @@ export const voucherService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.data !== undefined ? json.data : json;
       return {
-        status: data.status ?? res.status ?? 200,
-        message: data.message ?? 'Success',
+        status: data.status ?? json.status ?? res.status ?? 200,
+        message: data.message ?? json.message ?? 'Success',
         content: data.content || [],
         page: data.pageNumber ?? ((data.page ?? data.number ?? 0) + 1),
         size: data.size || size,
@@ -55,10 +57,11 @@ export const voucherService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.data !== undefined ? json.data : json;
       return {
-        status: data.status ?? res.status ?? 200,
-        message: data.message ?? 'Success',
+        status: data.status ?? json.status ?? res.status ?? 200,
+        message: data.message ?? json.message ?? 'Success',
         content: data.content || [],
         page: data.pageNumber ?? ((data.page ?? data.number ?? 0) + 1),
         size: data.size || size,
@@ -114,7 +117,8 @@ export const voucherService = {
           discountAmount: 0
         };
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, validating mock voucher:', err);
       return this.validateVoucher(code, subtotal, userPublicId);
@@ -146,7 +150,8 @@ export const voucherService = {
           message: errorData?.message || 'Đổi voucher thất bại'
         };
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, redeeming mock voucher:', err);
       const res = MockStorage.redeemVoucher(code, userPublicId);

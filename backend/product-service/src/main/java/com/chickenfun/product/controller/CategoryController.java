@@ -1,5 +1,6 @@
 package com.chickenfun.product.controller;
 
+import com.chickenfun.product.dto.ApiResponse;
 import com.chickenfun.product.dto.CategoryResponseDto;
 import com.chickenfun.product.service.CategoryService;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,7 @@ public class CategoryController {
 
     @GetMapping
     @PreAuthorize("permitAll()")
-    public ResponseEntity<List<CategoryResponseDto>> getAllCategories() {
-        return ResponseEntity.ok(categoryService.getAllCategories());
+    public ResponseEntity<ApiResponse<List<CategoryResponseDto>>> getAllCategories() {
+        return ResponseEntity.ok(ApiResponse.ok(categoryService.getAllCategories()));
     }
 }

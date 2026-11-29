@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
@@ -17,53 +19,53 @@ public class UserController {
 
     @PostMapping("/auth/google")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<UserResponseDto> loginWithGoogle(@Valid @RequestBody GoogleAuthRequestDto request) {
-        return ResponseEntity.ok(userService.loginWithGoogle(request));
+    public ResponseEntity<ApiResponse<UserResponseDto>> loginWithGoogle(@Valid @RequestBody GoogleAuthRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.loginWithGoogle(request), "Đăng nhập Google thành công"));
     }
 
     @PostMapping("/auth/otp/send")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<SendOtpResponseDto> sendOtp(@Valid @RequestBody SendOtpRequestDto request) {
-        return ResponseEntity.ok(userService.sendOtp(request));
+    public ResponseEntity<ApiResponse<SendOtpResponseDto>> sendOtp(@Valid @RequestBody SendOtpRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.sendOtp(request), "Gửi mã OTP thành công"));
     }
 
     @PostMapping("/auth/otp/verify")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<UserResponseDto> verifyOtpAndLoginOrRegister(@Valid @RequestBody VerifyOtpRequestDto request) {
-        return ResponseEntity.ok(userService.verifyOtpAndLoginOrRegister(request));
+    public ResponseEntity<ApiResponse<UserResponseDto>> verifyOtpAndLoginOrRegister(@Valid @RequestBody VerifyOtpRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.verifyOtpAndLoginOrRegister(request), "Xác thực OTP thành công"));
     }
 
     @GetMapping("/search")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<java.util.List<UserResponseDto>> searchUsers(@RequestParam(required = false, defaultValue = "") String q) {
-        return ResponseEntity.ok(userService.searchUsers(q));
+    public ResponseEntity<ApiResponse<List<UserResponseDto>>> searchUsers(@RequestParam(required = false, defaultValue = "") String q) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.searchUsers(q)));
     }
 
     @GetMapping("/{publicId}")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<UserResponseDto> getUserByPublicId(@PathVariable String publicId) {
-        return ResponseEntity.ok(userService.getUserByPublicId(publicId));
+    public ResponseEntity<ApiResponse<UserResponseDto>> getUserByPublicId(@PathVariable String publicId) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getUserByPublicId(publicId)));
     }
 
     @GetMapping("/by-email")
     @PreAuthorize("permitAll()")
-    public ResponseEntity<UserResponseDto> getUserByEmail(@RequestParam String email) {
-        return ResponseEntity.ok(userService.getUserByEmail(email));
+    public ResponseEntity<ApiResponse<UserResponseDto>> getUserByEmail(@RequestParam String email) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.getUserByEmail(email)));
     }
 
     @PostMapping("/{publicId}/points")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'SELLER', 'ADMIN')")
-    public ResponseEntity<UserResponseDto> updatePoints(
+    public ResponseEntity<ApiResponse<UserResponseDto>> updatePoints(
             @PathVariable String publicId,
             @Valid @RequestBody UpdatePointsRequestDto request) {
-        return ResponseEntity.ok(userService.updatePoints(publicId, request));
+        return ResponseEntity.ok(ApiResponse.ok(userService.updatePoints(publicId, request), "Cập nhật điểm thành công"));
     }
 
     @PutMapping("/{publicId}")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'ADMIN')")
-    public ResponseEntity<UserResponseDto> updateProfile(
+    public ResponseEntity<ApiResponse<UserResponseDto>> updateProfile(
             @PathVariable String publicId,
             @RequestBody UserResponseDto updateRequest) {
-        return ResponseEntity.ok(userService.updateProfile(publicId, updateRequest));
+        return ResponseEntity.ok(ApiResponse.ok(userService.updateProfile(publicId, updateRequest), "Cập nhật thông tin thành công"));
     }
 }

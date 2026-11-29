@@ -12,7 +12,8 @@ export const addressService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.data !== undefined ? json.data : json;
       return Array.isArray(data) ? data : [];
     } catch (err) {
       console.warn('API error, falling back to mock addresses:', err);
@@ -36,7 +37,8 @@ export const addressService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, adding mock address:', err);
       return MockStorage.addAddress(addressData);

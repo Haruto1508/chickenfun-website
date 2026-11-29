@@ -8,8 +8,12 @@ import java.util.Map;
 
 public interface VoucherService {
     List<VoucherResponseDto> getActiveVouchers();
+    Object getActiveVouchers(Integer page, Integer size);
+    PageResponse<VoucherResponseDto> getActiveVouchersPaged(int page, int size);
     PageResponse<VoucherResponseDto> getActiveVouchersPaged(Pageable pageable);
     List<VoucherResponseDto> getAllVouchers();
+    Object getAllVouchers(Integer page, Integer size);
+    PageResponse<VoucherResponseDto> getAllVouchersPaged(int page, int size);
     PageResponse<VoucherResponseDto> getAllVouchersPaged(Pageable pageable);
     VoucherResponseDto getVoucherByCode(String code);
     ValidateVoucherResponseDto validateVoucher(ValidateVoucherRequestDto request);

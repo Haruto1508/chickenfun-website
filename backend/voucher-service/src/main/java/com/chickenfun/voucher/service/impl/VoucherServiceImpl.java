@@ -9,6 +9,7 @@ import com.chickenfun.voucher.repository.VoucherRepository;
 import com.chickenfun.voucher.service.VoucherService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +41,22 @@ public class VoucherServiceImpl implements VoucherService {
 
     @Override
     @Transactional(readOnly = true)
+    public Object getActiveVouchers(Integer page, Integer size) {
+        if (page != null && size != null) {
+            return getActiveVouchersPaged(page, size);
+        }
+        return getActiveVouchers();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<VoucherResponseDto> getActiveVouchersPaged(int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        return getActiveVouchersPaged(pageable);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public PageResponse<VoucherResponseDto> getActiveVouchersPaged(Pageable pageable) {
         Page<Voucher> voucherPage = voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(pageable);
         return PageResponse.of(voucherPage.map(this::mapToDto));
@@ -51,6 +68,22 @@ public class VoucherServiceImpl implements VoucherService {
         return voucherRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(this::mapToDto)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Object getAllVouchers(Integer page, Integer size) {
+        if (page != null && size != null) {
+            return getAllVouchersPaged(page, size);
+        }
+        return getAllVouchers();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<VoucherResponseDto> getAllVouchersPaged(int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        return getAllVouchersPaged(pageable);
     }
 
     @Override

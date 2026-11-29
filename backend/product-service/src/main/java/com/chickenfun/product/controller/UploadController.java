@@ -23,10 +23,10 @@ public class UploadController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("permitAll()")
-    public ResponseEntity<UploadResponseDto> uploadFile(
+    public ResponseEntity<com.chickenfun.product.dto.ApiResponse<UploadResponseDto>> uploadFile(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "folder", defaultValue = "products") String folder) {
-        return ResponseEntity.ok(storageService.uploadFile(file, folder));
+        return ResponseEntity.ok(com.chickenfun.product.dto.ApiResponse.ok(storageService.uploadFile(file, folder), "Tải tệp thành công"));
     }
 
     @GetMapping("/files/{folder}/{filename:.+}")

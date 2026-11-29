@@ -12,7 +12,8 @@ export const productService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, falling back to mock categories:', err);
       return MockStorage.getCategories();
@@ -28,7 +29,8 @@ export const productService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, falling back to mock products:', err);
       return MockStorage.getProducts();
@@ -45,10 +47,11 @@ export const productService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.data !== undefined ? json.data : json;
       return {
-        status: data.status ?? res.status ?? 200,
-        message: data.message ?? 'Success',
+        status: data.status ?? json.status ?? res.status ?? 200,
+        message: data.message ?? json.message ?? 'Success',
         content: data.content || [],
         page: data.pageNumber ?? ((data.page ?? data.number ?? 0) + 1),
         size: data.size || size,
@@ -77,7 +80,8 @@ export const productService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, updating mock storage:', err);
       return MockStorage.updateProduct(product);
@@ -97,7 +101,8 @@ export const productService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, toggling mock stock:', err);
       return MockStorage.toggleStock(productId);

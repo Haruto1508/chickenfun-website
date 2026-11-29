@@ -12,7 +12,8 @@ export const orderService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, falling back to mock orders:', err);
       return MockStorage.getOrders();
@@ -28,10 +29,11 @@ export const orderService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      const data = await res.json();
+      const json = await res.json();
+      const data = json.data !== undefined ? json.data : json;
       return {
-        status: data.status ?? res.status ?? 200,
-        message: data.message ?? 'Success',
+        status: data.status ?? json.status ?? res.status ?? 200,
+        message: data.message ?? json.message ?? 'Success',
         content: data.content || [],
         page: data.pageNumber ?? ((data.page ?? data.number ?? 0) + 1),
         size: data.size || size,
@@ -60,7 +62,8 @@ export const orderService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, creating mock order:', err);
       return MockStorage.createOrder(orderData);
@@ -81,7 +84,8 @@ export const orderService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, updating mock order status:', err);
       return MockStorage.updateOrderStatus(orderId, status);

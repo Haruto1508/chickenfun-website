@@ -9,6 +9,7 @@ import com.chickenfun.product.repository.ProductRepository;
 import com.chickenfun.product.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +33,22 @@ public class ProductServiceImpl implements ProductService {
                 : productRepository.findAll();
 
         return products.stream().map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Object getAllProducts(String categoryId, Integer page, Integer size) {
+        if (page != null && size != null) {
+            return getProductsPaged(categoryId, page, size);
+        }
+        return getAllProducts(categoryId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponseDto> getProductsPaged(String categoryId, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.max(1, size));
+        return getAllProductsPaged(categoryId, pageable);
     }
 
     @Override

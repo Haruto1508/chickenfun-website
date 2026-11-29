@@ -75,6 +75,7 @@ frontend/.env.*.local
 ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
+*.lnk
 ~$*
 .~lock.*
 

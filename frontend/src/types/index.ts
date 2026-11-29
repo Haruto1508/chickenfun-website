@@ -212,6 +212,13 @@ export interface Order {
 
 export type AppRole = 'customer' | 'seller' | 'admin';
 
+export interface ApiResponse<T> {
+  status: number;
+  message: string;
+  data: T;
+  timestamp?: string;
+}
+
 export interface PageResponse<T> {
   status: number; // HTTP status code (e.g. 200)
   message?: string;

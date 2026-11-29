@@ -17,7 +17,8 @@ export const userService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      const user: User = await res.json();
+      const json = await res.json();
+      const user: User = json.data !== undefined ? json.data : json;
       MockStorage.setCurrentUser(user);
       return user;
     } catch (err) {
@@ -49,7 +50,8 @@ export const userService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `Lỗi gửi OTP (${res.status})`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err: any) {
       console.warn('API error sending OTP, falling back to mock OTP:', err);
       try {
@@ -79,7 +81,8 @@ export const userService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `Xác thực OTP thất bại (${res.status})`);
       }
-      const user: User = await res.json();
+      const json = await res.json();
+      const user: User = json.data !== undefined ? json.data : json;
       MockStorage.setCurrentUser(user);
       return { success: true, user };
     } catch (err: any) {
@@ -102,7 +105,8 @@ export const userService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, falling back to mock lookup:', err);
       const users = MockStorage.getUsers();
@@ -124,7 +128,8 @@ export const userService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, updating mock user points:', err);
       return MockStorage.updateUserPoints(publicId, pointsDelta);
@@ -151,7 +156,8 @@ export const userService = {
         const errorData = await res.json().catch(() => null);
         throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
       }
-      const updated = await res.json();
+      const json = await res.json();
+      const updated = json.data !== undefined ? json.data : json;
       MockStorage.setCurrentUser(updated);
       return updated;
     } catch (err) {
@@ -180,7 +186,8 @@ export const userService = {
         headers: getAuthHeaders()
       });
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
-      return await res.json();
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, searching mock users:', err);
       const q = query.trim().toLowerCase();

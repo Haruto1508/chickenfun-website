@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface OrderService {
     List<OrderDto> getAllOrders();
+    Object getAllOrders(Integer page, Integer size);
+    PageResponse<OrderDto> getOrdersPaged(int page, int size);
     PageResponse<OrderDto> getAllOrdersPaged(Pageable pageable);
     OrderDto getOrderById(String id);
     OrderDto createOrder(CreateOrderRequestDto request);
