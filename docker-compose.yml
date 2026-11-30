@@ -20,6 +20,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+      start_period: 10s
+    networks:
+      - db-net
 
   # -------------------------------------------------------------
   # 2. Eureka Discovery Server (Spring Cloud Eureka)
@@ -36,9 +39,12 @@ services:
       - "${EUREKA_PORT}:${EUREKA_PORT}"
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://localhost:${EUREKA_PORT}/actuator/health || exit 1"]
-      interval: 5s
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 6
+      start_period: 20s
+    networks:
+      - backend-net
 
   # -------------------------------------------------------------
   # 3. Product Service (Spring Boot 3)
@@ -69,6 +75,9 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+    networks:
+      - backend-net
+      - db-net
 
   # -------------------------------------------------------------
   # 4. Order Service (Spring Boot 3)
@@ -93,6 +102,9 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+    networks:
+      - backend-net
+      - db-net
 
   # -------------------------------------------------------------
   # 5. User Service (Spring Boot 3)
@@ -118,6 +130,9 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+    networks:
+      - backend-net
+      - db-net
 
   # -------------------------------------------------------------
   # 6. Voucher Service (Spring Boot 3)
@@ -132,6 +147,7 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
       SERVER_PORT: ${VOUCHER_SERVICE_PORT}
       EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      USER_SERVICE_URL: ${USER_SERVICE_URL}
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
@@ -143,6 +159,9 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+    networks:
+      - backend-net
+      - db-net
 
   # -------------------------------------------------------------
   # 7. API Gateway (Spring Cloud Gateway)
@@ -157,6 +176,10 @@ services:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
       SERVER_PORT: ${GATEWAY_PORT}
       EUREKA_SERVER_URL: ${EUREKA_SERVER_URL}
+      PRODUCT_SERVICE_URL: ${PRODUCT_SERVICE_URL}
+      ORDER_SERVICE_URL: ${ORDER_SERVICE_URL}
+      USER_SERVICE_URL: ${USER_SERVICE_URL}
+      VOUCHER_SERVICE_URL: ${VOUCHER_SERVICE_URL}
     ports:
       - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     depends_on:
@@ -170,6 +193,9 @@ services:
         condition: service_started
       voucher-service:
         condition: service_started
+    networks:
+      - frontend-net
+      - backend-net
 
   # -------------------------------------------------------------
   # 8. Frontend (React + Vite + Tailwind)
@@ -190,6 +216,19 @@ services:
       - "${FRONTEND_PORT}:80"
     depends_on:
       - api-gateway
+    networks:
+      - frontend-net
 
 volumes:
   postgres_data:
+
+networks:
+  frontend-net:
+    name: chickenfun_frontend_net
+    driver: bridge
+  backend-net:
+    name: chickenfun_backend_net
+    driver: bridge
+  db-net:
+    name: chickenfun_db_net
+    driver: bridge

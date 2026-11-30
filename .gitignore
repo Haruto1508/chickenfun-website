@@ -35,6 +35,7 @@ lerna-debug.log*
 # ------------------------------------------------------------------------------
 .env
 .env.prod
+.env.dev
 .env.local
 .env.*.local
 frontend/.env
@@ -43,7 +44,6 @@ frontend/.env.*.local
 
 # Giữ lại các file mẫu cấu hình an toàn
 !.env.example
-!.env.dev
 !frontend/.env.example
 
 # ------------------------------------------------------------------------------
@@ -80,10 +80,12 @@ Thumbs.db
 .~lock.*
 
 # ------------------------------------------------------------------------------
-# 6. Database Volumes & Logs
+# 6. Database Volumes, Uploads & Logs
 # ------------------------------------------------------------------------------
 *.log
 logs/
 pgdata/
 docker_data/
 selenium_logs/
+uploads/
+**/uploads/

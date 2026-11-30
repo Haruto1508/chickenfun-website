@@ -3,8 +3,10 @@ package com.chickenfun.product.service.impl;
 import com.chickenfun.product.dto.UploadResponseDto;
 import com.chickenfun.product.exception.AppException;
 import com.chickenfun.product.exception.ErrorCode;
+import com.chickenfun.product.security.FileSecurityValidator;
 import com.chickenfun.product.service.StorageService;
 import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
@@ -25,13 +27,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.Arrays;
-import java.util.List;
 import java.util.UUID;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class StorageServiceImpl implements StorageService {
+
+    private final FileSecurityValidator fileSecurityValidator;
 
     @Value("${app.r2.account-id:}")
     private String accountId;
@@ -51,15 +54,6 @@ public class StorageServiceImpl implements StorageService {
     private S3Client s3Client;
     private boolean isR2Active = false;
     private final Path localUploadRoot = Paths.get("uploads");
-
-    private static final List<String> ALLOWED_IMAGE_TYPES = Arrays.asList(
-            "image/jpeg",
-            "image/jpg",
-            "image/png",
-            "image/webp",
-            "image/gif",
-            "image/svg+xml"
-    );
 
     @PostConstruct
     public void init() {
@@ -97,22 +91,20 @@ public class StorageServiceImpl implements StorageService {
 
     @Override
     public UploadResponseDto uploadFile(MultipartFile file, String folder) {
-        if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.FILE_EMPTY);
-        }
-
-        String contentType = file.getContentType();
-        if (contentType == null || !ALLOWED_IMAGE_TYPES.contains(contentType.toLowerCase())) {
-            throw new AppException(ErrorCode.FILE_TYPE_INVALID);
-        }
+        // 1. Kiểm tra bảo mật toàn diện: Dung lượng, Tên tệp, MIME, Magic Bytes, Chống file thực thi & mã độc
+        fileSecurityValidator.validate(file);
 
         String cleanFolder = (folder != null && !folder.isBlank())
                 ? folder.trim().replaceAll("[^a-zA-Z0-9_-]", "")
                 : "products";
+        if (cleanFolder.isBlank()) {
+            cleanFolder = "products";
+        }
 
         String extension = getFileExtension(file.getOriginalFilename());
-        String uniqueFileName = UUID.randomUUID().toString().substring(0, 10) + "_" + System.currentTimeMillis() + extension;
+        String uniqueFileName = UUID.randomUUID().toString().replace("-", "").substring(0, 16) + "_" + System.currentTimeMillis() + extension;
         String objectKey = cleanFolder + "/" + uniqueFileName;
+        String contentType = file.getContentType();
 
         if (isR2Active && s3Client != null) {
             try {
@@ -173,6 +165,9 @@ public class StorageServiceImpl implements StorageService {
 
     @Override
     public Resource loadLocalFile(String folder, String filename) {
+        if (filename == null || filename.contains("..") || filename.contains("/") || filename.contains("\\") || filename.contains("\0")) {
+            throw new AppException(ErrorCode.PRODUCT_NOT_FOUND, "Đường dẫn tệp tin không hợp lệ");
+        }
         try {
             String cleanFolder = folder.replaceAll("[^a-zA-Z0-9_-]", "");
             String cleanFileName = Paths.get(filename).getFileName().toString();

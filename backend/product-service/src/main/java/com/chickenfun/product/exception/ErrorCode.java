@@ -17,8 +17,10 @@ public enum ErrorCode {
 
     // Upload specific error codes
     FILE_EMPTY("UPL_400_EMPTY", "error.upload.empty", "Tệp tải lên không được để trống", HttpStatus.BAD_REQUEST),
-    FILE_TYPE_INVALID("UPL_400_INVALID_TYPE", "error.upload.invalid_type", "Chỉ hỗ trợ định dạng ảnh (JPG, PNG, WebP, GIF, SVG)", HttpStatus.BAD_REQUEST),
-    FILE_SIZE_EXCEEDED("UPL_400_SIZE_EXCEEDED", "error.upload.size_exceeded", "Kích thước tệp vượt quá giới hạn 10MB", HttpStatus.BAD_REQUEST),
+    FILE_TYPE_INVALID("UPL_400_INVALID_TYPE", "error.upload.invalid_type", "Chỉ hỗ trợ định dạng ảnh hợp lệ (JPG, PNG, WebP, GIF)", HttpStatus.BAD_REQUEST),
+    FILE_SIZE_EXCEEDED("UPL_400_SIZE_EXCEEDED", "error.upload.size_exceeded", "Kích thước tệp vượt quá giới hạn 5MB cho phép", HttpStatus.BAD_REQUEST),
+    FILE_NAME_INVALID("UPL_400_INVALID_NAME", "error.upload.invalid_name", "Tên tệp tin không hợp lệ, chứa ký tự nguy hiểm hoặc đuôi mở rộng kép", HttpStatus.BAD_REQUEST),
+    FILE_MALICIOUS_CONTENT("UPL_400_MALICIOUS", "error.upload.malicious", "Phát hiện tệp thực thi hoặc mã độc nguy hiểm bị chặn bởi hệ thống bảo mật", HttpStatus.BAD_REQUEST),
     UPLOAD_FAILED("UPL_500_FAILED", "error.upload.failed", "Tải tệp lên hệ thống lưu trữ thất bại", HttpStatus.INTERNAL_SERVER_ERROR);
 
     private final String code;
