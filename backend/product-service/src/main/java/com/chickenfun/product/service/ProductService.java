@@ -1,6 +1,6 @@
 package com.chickenfun.product.service;
 
-import com.chickenfun.product.dto.PageResponse;
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.product.dto.ProductResponseDto;
 import org.springframework.data.domain.Pageable;
 

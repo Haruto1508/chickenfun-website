@@ -1,8 +1,8 @@
 package com.chickenfun.order.service;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.order.dto.CreateOrderRequestDto;
 import com.chickenfun.order.dto.OrderDto;
-import com.chickenfun.order.dto.PageResponse;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;

@@ -1,5 +1,6 @@
 package com.chickenfun.voucher.service.impl;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.voucher.client.UserServiceClient;
 import com.chickenfun.voucher.dto.*;
 import com.chickenfun.voucher.entity.Voucher;

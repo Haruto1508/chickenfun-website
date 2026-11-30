@@ -1,5 +1,6 @@
 package com.chickenfun.voucher.service;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.voucher.dto.*;
 import org.springframework.data.domain.Pageable;
 

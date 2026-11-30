@@ -1,6 +1,6 @@
 package com.chickenfun.order.controller;
 
-import com.chickenfun.order.dto.ApiResponse;
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.order.dto.CreateOrderRequestDto;
 import com.chickenfun.order.dto.OrderDto;
 import com.chickenfun.order.dto.UpdateOrderStatusRequestDto;

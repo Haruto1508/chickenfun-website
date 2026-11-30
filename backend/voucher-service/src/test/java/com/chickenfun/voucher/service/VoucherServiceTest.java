@@ -1,5 +1,6 @@
 package com.chickenfun.voucher.service;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.voucher.client.UserServiceClient;
 import com.chickenfun.voucher.dto.RedeemVoucherRequestDto;
 import com.chickenfun.voucher.dto.ValidateVoucherRequestDto;
@@ -313,7 +314,7 @@ class VoucherServiceTest {
         when(voucherRepository.findByIsActiveTrueOrderByPointsCostAsc(any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(pagedVouchers);
 
-        com.chickenfun.voucher.dto.PageResponse<VoucherResponseDto> result = voucherService.getActiveVouchersPaged(
+        PageResponse<VoucherResponseDto> result = voucherService.getActiveVouchersPaged(
                 org.springframework.data.domain.PageRequest.of(0, 6)
         );
 
@@ -339,7 +340,7 @@ class VoucherServiceTest {
                 .thenReturn(paged);
 
         Object pagedRes = voucherService.getActiveVouchers(0, 6);
-        assertInstanceOf(com.chickenfun.voucher.dto.PageResponse.class, pagedRes);
+        assertInstanceOf(PageResponse.class, pagedRes);
 
         when(voucherRepository.findByIsActiveTrueOrderByPointsCostAsc()).thenReturn(List.of(percentVoucher));
         Object unpagedRes = voucherService.getActiveVouchers(null, null);

@@ -1,5 +1,6 @@
 package com.chickenfun.product.service;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.product.dto.MultiLangTextDto;
 import com.chickenfun.product.dto.ProductResponseDto;
 import com.chickenfun.product.entity.Product;
@@ -127,7 +128,7 @@ class ProductServiceTest {
         when(productRepository.findAll(any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(pagedProducts);
 
-        com.chickenfun.product.dto.PageResponse<ProductResponseDto> result = productService.getAllProductsPaged(
+        PageResponse<ProductResponseDto> result = productService.getAllProductsPaged(
                 null,
                 org.springframework.data.domain.PageRequest.of(0, 8)
         );
@@ -154,7 +155,7 @@ class ProductServiceTest {
                 .thenReturn(paged);
 
         Object pagedRes = productService.getAllProducts(null, 0, 8);
-        assertInstanceOf(com.chickenfun.product.dto.PageResponse.class, pagedRes);
+        assertInstanceOf(PageResponse.class, pagedRes);
 
         when(productRepository.findAll()).thenReturn(List.of(product));
         Object unpagedRes = productService.getAllProducts(null, null, null);

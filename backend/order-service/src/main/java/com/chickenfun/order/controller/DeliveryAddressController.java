@@ -1,6 +1,6 @@
 package com.chickenfun.order.controller;
 
-import com.chickenfun.order.dto.ApiResponse;
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.order.entity.DeliveryAddress;
 import com.chickenfun.order.service.DeliveryAddressService;
 import lombok.RequiredArgsConstructor;

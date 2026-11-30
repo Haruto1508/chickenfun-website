@@ -1,5 +1,6 @@
 package com.chickenfun.user.controller;
 
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.user.dto.*;
 import com.chickenfun.user.service.UserService;
 import jakarta.validation.Valid;

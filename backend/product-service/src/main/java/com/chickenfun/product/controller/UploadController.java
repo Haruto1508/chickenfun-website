@@ -1,5 +1,6 @@
 package com.chickenfun.product.controller;
 
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.product.dto.UploadResponseDto;
 import com.chickenfun.product.service.StorageService;
 import lombok.RequiredArgsConstructor;
@@ -23,10 +24,10 @@ public class UploadController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("permitAll()")
-    public ResponseEntity<com.chickenfun.product.dto.ApiResponse<UploadResponseDto>> uploadFile(
+    public ResponseEntity<ApiResponse<UploadResponseDto>> uploadFile(
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "folder", defaultValue = "products") String folder) {
-        return ResponseEntity.ok(com.chickenfun.product.dto.ApiResponse.ok(storageService.uploadFile(file, folder), "Tải tệp thành công"));
+        return ResponseEntity.ok(ApiResponse.ok(storageService.uploadFile(file, folder), "Tải tệp thành công"));
     }
 
     @GetMapping("/files/{folder}/{filename:.+}")

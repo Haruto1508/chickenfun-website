@@ -1,7 +1,7 @@
 package com.chickenfun.product.controller;
 
-import com.chickenfun.product.dto.ApiResponse;
-import com.chickenfun.product.dto.PageResponse;
+import com.chickenfun.common.dto.ApiResponse;
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.product.dto.ProductResponseDto;
 import com.chickenfun.product.service.ProductService;
 import lombok.RequiredArgsConstructor;

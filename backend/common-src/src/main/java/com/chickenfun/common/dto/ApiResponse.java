@@ -1,4 +1,4 @@
-package com.chickenfun.voucher.dto;
+package com.chickenfun.common.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 import java.time.OffsetDateTime;
 
 /**
- * Standard API Response envelope for ChickenFun Voucher Service.
+ * Standard API Response envelope for ChickenFun Microservices.
  *
  * @param <T> Payload data type
  */

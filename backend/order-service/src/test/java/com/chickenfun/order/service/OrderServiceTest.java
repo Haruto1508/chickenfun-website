@@ -1,5 +1,6 @@
 package com.chickenfun.order.service;
 
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.order.dto.OrderDto;
 import com.chickenfun.order.entity.Order;
 import com.chickenfun.order.exception.AppException;
@@ -194,7 +195,7 @@ class OrderServiceTest {
         when(orderRepository.findAllByOrderByCreatedAtDesc(any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(pagedOrders);
 
-        com.chickenfun.order.dto.PageResponse<OrderDto> result = orderService.getAllOrdersPaged(
+        PageResponse<OrderDto> result = orderService.getAllOrdersPaged(
                 org.springframework.data.domain.PageRequest.of(0, 10)
         );
 
@@ -232,7 +233,7 @@ class OrderServiceTest {
                 .thenReturn(paged);
 
         Object pagedResult = orderService.getAllOrders(0, 5);
-        assertInstanceOf(com.chickenfun.order.dto.PageResponse.class, pagedResult);
+        assertInstanceOf(PageResponse.class, pagedResult);
 
         // 2. Khi page == null -> Trả về List
         when(orderRepository.findAllByOrderByCreatedAtDesc()).thenReturn(List.of(sampleOrder));

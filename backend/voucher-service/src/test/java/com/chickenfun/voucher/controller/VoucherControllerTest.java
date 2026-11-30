@@ -1,6 +1,6 @@
 package com.chickenfun.voucher.controller;
 
-import com.chickenfun.voucher.dto.ApiResponse;
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.voucher.dto.VoucherResponseDto;
 import com.chickenfun.voucher.service.VoucherService;
 import org.junit.jupiter.api.BeforeEach;

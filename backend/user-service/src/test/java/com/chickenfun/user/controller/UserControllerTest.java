@@ -1,6 +1,6 @@
 package com.chickenfun.user.controller;
 
-import com.chickenfun.user.dto.ApiResponse;
+import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.user.dto.SendOtpRequestDto;
 import com.chickenfun.user.dto.SendOtpResponseDto;
 import com.chickenfun.user.dto.UserResponseDto;

@@ -1,4 +1,4 @@
-package com.chickenfun.order.dto;
+package com.chickenfun.common.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -10,7 +10,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Standard Paginated Response envelope for ChickenFun Order Service.
+ * Standard Paginated Response envelope for ChickenFun Microservices.
  * Includes HTTP status code, descriptive message, pagination metadata, and content list.
  *
  * @param <T> Type of items contained in the page

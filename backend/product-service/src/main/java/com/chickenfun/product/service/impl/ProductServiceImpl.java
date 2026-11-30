@@ -1,7 +1,7 @@
 package com.chickenfun.product.service.impl;
 
 import com.chickenfun.product.dto.MultiLangTextDto;
-import com.chickenfun.product.dto.PageResponse;
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.product.dto.ProductResponseDto;
 import com.chickenfun.product.entity.Product;
 import com.chickenfun.product.exception.AppException;

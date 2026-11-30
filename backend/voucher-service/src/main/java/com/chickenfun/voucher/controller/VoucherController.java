@@ -1,5 +1,7 @@
 package com.chickenfun.voucher.controller;
 
+import com.chickenfun.common.dto.ApiResponse;
+import com.chickenfun.common.dto.PageResponse;
 import com.chickenfun.voucher.dto.*;
 import com.chickenfun.voucher.service.VoucherService;
 import jakarta.validation.Valid;
