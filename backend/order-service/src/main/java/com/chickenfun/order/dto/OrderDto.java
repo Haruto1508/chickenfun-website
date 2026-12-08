@@ -37,6 +37,9 @@ public class OrderDto {
     private String status;
     private String paymentMethod;
     private String paymentStatus;
+    private String paymentCode;
+    private Long sepayTransactionId;
+    private String paidAt;
     private String cashierName;
     private String createdAt;
     private String updatedAt;

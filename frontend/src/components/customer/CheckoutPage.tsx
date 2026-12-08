@@ -198,7 +198,7 @@ export const CheckoutPage: React.FC = () => {
         pointsEarned: potentialPointsEarned,
         totalAmount: finalTotal,
         paymentMethod,
-        paymentStatus: paymentMethod === 'CASH' ? 'PENDING' : 'PAID'
+        paymentStatus: paymentMethod === 'CARD' ? 'PAID' : 'PENDING'
       });
 
       clearCart();
@@ -973,7 +973,12 @@ export const CheckoutPage: React.FC = () => {
               >
                 <div className="flex items-center gap-2.5">
                   <QrCode className="w-4 h-4 text-stone-700" />
-                  <span className="text-xs">{t('checkoutPage.paymentQr')}</span>
+                  <div>
+                    <span className="text-xs block">{t('checkoutPage.paymentQr')}</span>
+                    <span className="text-[10px] font-normal text-stone-500">
+                      Quét VietQR tự động xác nhận qua SePay
+                    </span>
+                  </div>
                 </div>
                 {paymentMethod === 'QR_TRANSFER' && <Check className="w-4 h-4 text-[#D9383A]" />}
               </button>

@@ -17,3 +17,9 @@ spring:
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+
+sepay:
+  api-key: ${SEPAY_API_KEY:}
+  bank-code: ${BANK_CODE:}
+  account-number: ${BANK_ACCOUNT_NUMBER:}
+  account-name: ${BANK_ACCOUNT_NAME:}

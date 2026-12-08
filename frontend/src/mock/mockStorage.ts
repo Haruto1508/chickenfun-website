@@ -395,6 +395,7 @@ export const MockStorage = {
     const orders = this.getOrders();
     const timestamp = Date.now();
     const randomSuffix = Math.floor(100 + Math.random() * 900);
+    const paymentSuffix = Math.floor(100000 + Math.random() * 900000);
     const dateFormatted = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const prefix = orderData.orderType === 'DELIVERY' ? 'JB' : 'POS';
 
@@ -415,8 +416,9 @@ export const MockStorage = {
     const newOrder: Order = {
       ...orderData,
       id: `ord_${timestamp}`,
-      publicId: `ord_pub_${dateFormatted}_${randomSuffix}`,
+      publicId: `ord_pub_${dateFormatted}_${paymentSuffix}`,
       orderNumber: `${prefix}-${dateFormatted}-${randomSuffix}`,
+      paymentCode: `CF${dateFormatted.slice(2)}${paymentSuffix}`,
       status: orderData.status || 'PENDING',
       items,
       pointsEarned: calculatedPointsEarned,
@@ -441,6 +443,23 @@ export const MockStorage = {
     const order = orders.find((o) => o.id === orderId || o.publicId === orderId);
     if (order) {
       order.status = status;
+      order.updatedAt = new Date().toISOString();
+      this.saveOrders(orders);
+      return order;
+    }
+    return null;
+  },
+
+  getOrderById(orderId: string): Order | null {
+    return this.getOrders().find((o) => o.id === orderId || o.publicId === orderId) || null;
+  },
+
+  markOrderPaid(orderId: string): Order | null {
+    const orders = this.getOrders();
+    const order = orders.find((o) => o.id === orderId || o.publicId === orderId);
+    if (order) {
+      order.paymentStatus = 'PAID';
+      order.paidAt = new Date().toISOString();
       order.updatedAt = new Date().toISOString();
       this.saveOrders(orders);
       return order;

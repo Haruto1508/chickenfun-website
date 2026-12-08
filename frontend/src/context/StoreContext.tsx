@@ -120,6 +120,7 @@ interface StoreContextType {
   setIsCartDrawerOpen: (open: boolean) => void;
   placeOrder: (orderData: CreateOrderRequest) => Promise<Order>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  syncUpdatedOrder: (updatedOrder: Order) => void;
   updateProduct: (product: Product) => Promise<void>;
   toggleProductStock: (productId: string) => Promise<void>;
   uploadImage: (file: File, folder?: string) => Promise<string>;
@@ -944,6 +945,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const syncUpdatedOrder = (updatedOrder: Order) => {
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === updatedOrder.id || o.publicId === updatedOrder.publicId ? updatedOrder : o
+      )
+    );
+    setActiveOrderState((prev) => {
+      if (prev && (prev.id === updatedOrder.id || prev.publicId === updatedOrder.publicId)) {
+        return updatedOrder;
+      }
+      return prev;
+    });
+  };
+
   const updateProduct = async (product: Product) => {
     const updated = await productService.updateProduct(product);
     setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
@@ -1050,6 +1065,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setIsCartDrawerOpen,
         placeOrder,
         updateOrderStatus,
+        syncUpdatedOrder,
         updateProduct,
         toggleProductStock,
         uploadImage,

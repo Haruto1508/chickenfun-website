@@ -1,11 +1,10 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
   Clock,
   MapPin,
   ShoppingBag,
-  Sparkles,
   ArrowLeft,
   Printer,
   Copy,
@@ -14,15 +13,82 @@ import {
   Flame,
   ChefHat,
   Package,
-  Bike
+  Bike,
+  QrCode,
+  RefreshCw,
+  ShieldCheck
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { OrderStatus } from '../../types';
+import { OrderStatus, SepayConfig } from '../../types';
+import { orderService, buildSepayQrUrl } from '../../services/orderService';
+import { MockStorage } from '../../mock/mockStorage';
 
 export const OrderTrackingPage: React.FC = () => {
   const { t } = useTranslation();
-  const { activeOrder, setCustomerView, formatCurrency, showNotification, getLocalizedText } = useStore();
-  const [copied, setCopied] = React.useState(false);
+  const {
+    activeOrder,
+    isMock,
+    syncUpdatedOrder,
+    setCustomerView,
+    formatCurrency,
+    showNotification,
+    getLocalizedText
+  } = useStore();
+  const [copied, setCopied] = useState(false);
+  const [copiedPaymentCode, setCopiedPaymentCode] = useState(false);
+  const [sepayConfig, setSepayConfig] = useState<SepayConfig | null>(null);
+  const [isCheckingPayment, setIsCheckingPayment] = useState(false);
+
+  const isWaitingSepayQr =
+    activeOrder?.paymentMethod === 'QR_TRANSFER' && activeOrder?.paymentStatus === 'PENDING';
+
+  const transferContent =
+    activeOrder?.paymentCode || activeOrder?.orderNumber?.replace(/-/g, '') || '';
+
+  const checkPaymentStatus = useCallback(async () => {
+    if (!activeOrder) return;
+    setIsCheckingPayment(true);
+    try {
+      const targetId = activeOrder.publicId || activeOrder.id;
+      const latest = await orderService.getOrderById(targetId);
+      if (latest) {
+        syncUpdatedOrder(latest);
+        if (latest.paymentStatus === 'PAID') {
+          showNotification(
+            `Đã nhận thanh toán ${formatCurrency(latest.totalAmount)} cho đơn ${latest.orderNumber}!`,
+            'success',
+            'Thanh toán thành công'
+          );
+        }
+      }
+    } catch (err) {
+      console.warn('Error polling payment status:', err);
+    } finally {
+      setIsCheckingPayment(false);
+    }
+  }, [activeOrder, syncUpdatedOrder, showNotification, formatCurrency]);
+
+  useEffect(() => {
+    if (!isWaitingSepayQr) return;
+    orderService.getSepayConfig().then(setSepayConfig);
+  }, [isWaitingSepayQr]);
+
+  useEffect(() => {
+    if (!isWaitingSepayQr || isMock) return;
+    const interval = setInterval(() => {
+      checkPaymentStatus();
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [isWaitingSepayQr, isMock, checkPaymentStatus]);
+
+  const handleSimulateMockPaid = () => {
+    if (!activeOrder) return;
+    const updated = MockStorage.markOrderPaid(activeOrder.publicId || activeOrder.id);
+    if (updated) {
+      syncUpdatedOrder(updated);
+      showNotification('Đã mô phỏng xác nhận thanh toán VietQR thành công!', 'success', 'Mock SePay');
+    }
+  };
 
   if (!activeOrder) {
     return (
@@ -45,6 +111,19 @@ export const OrderTrackingPage: React.FC = () => {
     showNotification(`Đã sao chép Mã đơn hàng: ${activeOrder.orderNumber}`, 'info');
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const handleCopyPaymentCode = () => {
+    if (!transferContent) return;
+    navigator.clipboard.writeText(transferContent);
+    setCopiedPaymentCode(true);
+    showNotification(`Đã sao chép nội dung chuyển khoản: ${transferContent}`, 'info');
+    setTimeout(() => setCopiedPaymentCode(false), 2000);
+  };
+
+  const sepayQrUrl =
+    sepayConfig && sepayConfig.enabled && transferContent
+      ? buildSepayQrUrl(sepayConfig, activeOrder.totalAmount, transferContent)
+      : null;
 
   const steps: { key: OrderStatus; label: string; icon: React.ReactNode }[] = [
     { key: 'PENDING', label: 'Tiếp nhận', icon: <CheckCircle2 className="w-4 h-4" /> },
@@ -117,6 +196,142 @@ export const OrderTrackingPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* SePay VietQR Payment Panel */}
+      {activeOrder.paymentMethod === 'QR_TRANSFER' && (
+        <div
+          className={`rounded-2xl border p-6 shadow-xs transition-all ${
+            activeOrder.paymentStatus === 'PAID'
+              ? 'bg-emerald-50 border-emerald-200'
+              : 'bg-white border-amber-200'
+          }`}
+        >
+          {activeOrder.paymentStatus === 'PAID' ? (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-emerald-950">
+                    Đã xác nhận thanh toán VietQR thành công
+                  </h3>
+                  <p className="text-xs text-emerald-800">
+                    Số tiền {formatCurrency(activeOrder.totalAmount)} đã được ghi nhận tự động qua SePay.
+                  </p>
+                </div>
+              </div>
+              <span className="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black uppercase tracking-wider">
+                PAID
+              </span>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-5 flex flex-col items-center space-y-2">
+                {sepayQrUrl ? (
+                  <div className="bg-white p-3 rounded-2xl border border-stone-200 shadow-xs">
+                    <img
+                      src={sepayQrUrl}
+                      alt="VietQR SePay"
+                      className="w-52 h-52 object-contain rounded-xl"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-52 h-52 bg-stone-100 rounded-2xl flex flex-col items-center justify-center text-stone-400 gap-2">
+                    <QrCode className="w-12 h-12" />
+                    <span className="text-xs">Đang tạo mã VietQR...</span>
+                  </div>
+                )}
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
+                  <RefreshCw className="w-3 h-3 animate-spin" />
+                  <span>Đang chờ chuyển khoản (tự động cập nhật)</span>
+                </div>
+              </div>
+
+              <div className="md:col-span-7 space-y-4">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#D9383A]">
+                    Thanh toán chuyển khoản QR (SePay)
+                  </span>
+                  <h3 className="text-lg font-black text-stone-900">
+                    Quét mã VietQR bằng ứng dụng Ngân hàng
+                  </h3>
+                  <p className="text-xs text-stone-600 leading-relaxed">
+                    Hệ thống tự động điền sẵn số tiền và nội dung chuyển khoản. Vui lòng giữ nguyên nội dung để đơn hàng được xác nhận ngay lập tức.
+                  </p>
+                </div>
+
+                <div className="bg-stone-50 rounded-2xl border border-stone-200/80 p-4 space-y-2.5 text-xs">
+                  <div className="flex justify-between items-center">
+                    <span className="text-stone-500">Ngân hàng:</span>
+                    <strong className="text-stone-900">{sepayConfig?.bankCode || 'MBBank'}</strong>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-stone-500">Số tài khoản:</span>
+                    <strong className="font-mono text-stone-900 select-all">
+                      {sepayConfig?.accountNumber || '---'}
+                    </strong>
+                  </div>
+                  {sepayConfig?.accountName && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-stone-500">Chủ tài khoản:</span>
+                      <strong className="text-stone-900">{sepayConfig.accountName}</strong>
+                    </div>
+                  )}
+                  <div className="flex justify-between items-center">
+                    <span className="text-stone-500">Số tiền:</span>
+                    <strong className="text-base font-black text-[#D9383A]">
+                      {formatCurrency(activeOrder.totalAmount)}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t border-stone-200">
+                    <span className="text-stone-500">Nội dung CK:</span>
+                    <div className="flex items-center gap-1.5">
+                      <strong className="font-mono text-stone-900 bg-amber-100 px-2.5 py-1 rounded-lg select-all">
+                        {transferContent}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={handleCopyPaymentCode}
+                        className="cursor-pointer p-1.5 rounded-lg bg-white border border-stone-200 hover:bg-stone-100 text-stone-600"
+                        title="Sao chép nội dung"
+                      >
+                        {copiedPaymentCode ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={checkPaymentStatus}
+                    disabled={isCheckingPayment}
+                    className="cursor-pointer inline-flex items-center gap-2 bg-stone-900 hover:bg-stone-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition disabled:opacity-60"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isCheckingPayment ? 'animate-spin' : ''}`} />
+                    <span>Tôi đã chuyển khoản (Kiểm tra ngay)</span>
+                  </button>
+                  {isMock && (
+                    <button
+                      type="button"
+                      onClick={handleSimulateMockPaid}
+                      className="cursor-pointer inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Giả lập đã thanh toán (Mock)</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Order Status Stepper */}
       <div className="bg-white p-6 rounded-2xl border border-stone-200 shadow-2xs space-y-5">

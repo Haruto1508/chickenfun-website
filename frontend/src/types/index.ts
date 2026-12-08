@@ -205,9 +205,20 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paymentCode?: string;
+  sepayTransactionId?: number;
+  paidAt?: string;
   cashierName?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SepayConfig {
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  enabled: boolean;
+  qrBaseUrl: string;
 }
 
 export type AppRole = 'customer' | 'seller' | 'admin';

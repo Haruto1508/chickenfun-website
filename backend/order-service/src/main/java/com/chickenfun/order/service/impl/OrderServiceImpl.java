@@ -94,14 +94,19 @@ public class OrderServiceImpl implements OrderService {
         String orderId = "ord_" + UUID.randomUUID().toString().replace("-", "").substring(0, 16);
 
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        int randSuffix = 100 + new Random().nextInt(900);
+        String shortDateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        int randSuffix = 100 + java.util.concurrent.ThreadLocalRandom.current().nextInt(900);
+        int paymentSuffix = 100000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(900000);
         String prefix = "DELIVERY".equalsIgnoreCase(request.getOrderType()) ? "JB" : "POS";
         String orderNumber = prefix + "-" + dateStr + "-" + randSuffix;
-        String publicId = "ord_pub_" + dateStr + "_" + randSuffix;
+        String publicId = "ord_pub_" + dateStr + "_" + paymentSuffix;
+        String paymentCode = "CF" + shortDateStr + paymentSuffix;
 
         int earnedPoints = (request.getSubtotal() != null)
                 ? (int) (request.getSubtotal().doubleValue() * 0.05)
                 : 0;
+
+        String initialPaymentStatus = request.getPaymentStatus() != null ? request.getPaymentStatus() : "PENDING";
 
         Order order = Order.builder()
                 .id(orderId)
@@ -115,7 +120,9 @@ public class OrderServiceImpl implements OrderService {
                 .customerNote(request.getCustomerNote())
                 .status(request.getStatus() != null ? request.getStatus() : "PENDING")
                 .paymentMethod(request.getPaymentMethod() != null ? request.getPaymentMethod() : "CASH")
-                .paymentStatus(request.getPaymentStatus() != null ? request.getPaymentStatus() : "PENDING")
+                .paymentStatus(initialPaymentStatus)
+                .paymentCode(paymentCode)
+                .paidAt("PAID".equalsIgnoreCase(initialPaymentStatus) ? OffsetDateTime.now() : null)
                 .subtotal(request.getSubtotal())
                 .tax(request.getTax())
                 .deliveryFee(request.getDeliveryFee())
@@ -217,6 +224,9 @@ public class OrderServiceImpl implements OrderService {
                 .status(o.getStatus())
                 .paymentMethod(o.getPaymentMethod())
                 .paymentStatus(o.getPaymentStatus())
+                .paymentCode(o.getPaymentCode())
+                .sepayTransactionId(o.getSepayTransactionId())
+                .paidAt(o.getPaidAt() != null ? o.getPaidAt().toString() : null)
                 .subtotal(o.getSubtotal())
                 .tax(o.getTax())
                 .deliveryFee(o.getDeliveryFee())

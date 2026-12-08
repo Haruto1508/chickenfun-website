@@ -55,6 +55,15 @@ public class Order {
     @Column(name = "payment_status", nullable = false)
     private String paymentStatus; // PENDING, PAID, FAILED
 
+    @Column(name = "payment_code", unique = true)
+    private String paymentCode; // Clean alphanumeric code for VietQR (e.g. CF261208123456)
+
+    @Column(name = "sepay_transaction_id", unique = true)
+    private Long sepayTransactionId; // Idempotency key from SePay webhook id
+
+    @Column(name = "paid_at")
+    private OffsetDateTime paidAt;
+
     @Column(nullable = false)
     private BigDecimal subtotal;
 

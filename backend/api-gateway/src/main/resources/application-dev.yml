@@ -33,6 +33,11 @@ spring:
           predicates:
             - Path=/api/v1/addresses/**
 
+        - id: order-service-payments
+          uri: ${ORDER_SERVICE_URL:lb://order-service}
+          predicates:
+            - Path=/api/v1/payments/**
+
         - id: user-service
           uri: ${USER_SERVICE_URL:lb://user-service}
           predicates:
