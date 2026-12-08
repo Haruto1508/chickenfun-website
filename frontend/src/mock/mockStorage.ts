@@ -8,7 +8,9 @@ import {
   PageResponse,
   paginate,
   CreateOrderRequest,
-  OrderItem
+  OrderItem,
+  Expense,
+  CreateExpenseRequest
 } from '../types';
 import {
   INITIAL_CATEGORIES,
@@ -16,7 +18,8 @@ import {
   INITIAL_ORDERS,
   INITIAL_USERS,
   INITIAL_VOUCHERS,
-  INITIAL_ADDRESSES
+  INITIAL_ADDRESSES,
+  INITIAL_EXPENSES
 } from './mockData';
 
 const STORAGE_KEYS = {
@@ -26,7 +29,8 @@ const STORAGE_KEYS = {
   USERS: 'chickenfun_mock_users',
   CURRENT_USER: 'chickenfun_current_user',
   VOUCHERS: 'chickenfun_mock_vouchers',
-  ADDRESSES: 'chickenfun_mock_addresses'
+  ADDRESSES: 'chickenfun_mock_addresses',
+  EXPENSES: 'chickenfun_mock_expenses'
 };
 
 export const MockStorage = {
@@ -567,5 +571,36 @@ export const MockStorage = {
     localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(INITIAL_CATEGORIES));
     localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(INITIAL_PRODUCTS));
     localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(INITIAL_ORDERS));
+    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(INITIAL_EXPENSES));
+  },
+
+  getExpenses(): Expense[] {
+    const raw = localStorage.getItem(STORAGE_KEYS.EXPENSES);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(INITIAL_EXPENSES));
+      return INITIAL_EXPENSES;
+    }
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return INITIAL_EXPENSES;
+    }
+  },
+
+  createExpense(data: CreateExpenseRequest): Expense {
+    const list = this.getExpenses();
+    const created: Expense = {
+      ...data,
+      id: `exp_${Date.now()}`,
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(created);
+    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(list));
+    return created;
+  },
+
+  deleteExpense(id: string): void {
+    const filtered = this.getExpenses().filter((e) => e.id !== id);
+    localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(filtered));
   }
 };

@@ -148,6 +148,23 @@ CREATE TABLE IF NOT EXISTS delivery_addresses (
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
+-- 8. EXPENSES TABLE (Quản lý chi phí & nhập hàng cho Kế toán)
+CREATE TABLE IF NOT EXISTS expenses (
+    id VARCHAR(50) PRIMARY KEY,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(40) NOT NULL,
+    expense_type VARCHAR(30) NOT NULL DEFAULT 'OPERATING',
+    amount NUMERIC(12, 2) NOT NULL,
+    vendor VARCHAR(255),
+    payment_method VARCHAR(30) NOT NULL DEFAULT 'CASH',
+    reference_code VARCHAR(60),
+    expense_date DATE NOT NULL DEFAULT CURRENT_DATE,
+    note TEXT,
+    created_by VARCHAR(100),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
 -- ==============================================================================
 -- SEED SAMPLE DATA
 -- ==============================================================================

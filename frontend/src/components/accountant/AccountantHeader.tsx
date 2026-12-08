@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
-  BarChart3,
   Globe,
   Database,
   Store,
@@ -13,6 +13,7 @@ import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
 
 export const AccountantHeader: React.FC = () => {
+  const { t } = useTranslation();
   const {
     setRole,
     language,
@@ -38,7 +39,7 @@ export const AccountantHeader: React.FC = () => {
         <div
           onClick={goToHome}
           className="flex items-center gap-3 cursor-pointer group select-none"
-          title="Về trang chủ thực đơn"
+          title={t('accountant.backToHomeTitle')}
         >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xs shadow-sm group-hover:from-emerald-400 group-hover:to-teal-600 transition">
             ACC
@@ -46,15 +47,15 @@ export const AccountantHeader: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-black text-sm tracking-wide text-white uppercase group-hover:text-emerald-400 transition">
-                Chicken<span className="text-emerald-400">Fun</span> Finance Portal
+                Chicken<span className="text-emerald-400">Fun</span> {t('accountant.portalName')}
               </span>
               <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded-full">
                 <FileSpreadsheet className="w-3 h-3 text-emerald-400" />
-                Kế Toán & Đối Soát
+                {t('accountant.portalBadge')}
               </span>
             </div>
             <div className="text-[11px] text-stone-400 mt-0.5">
-              Quản lý sổ cái doanh thu, công nợ, thuế VAT & đối soát SePay VietQR
+              {t('accountant.portalSubtitle')}
             </div>
           </div>
         </div>
@@ -70,10 +71,12 @@ export const AccountantHeader: React.FC = () => {
                 ? 'bg-amber-950/80 text-amber-300 border-amber-800 hover:bg-amber-900/60'
                 : 'bg-emerald-950/80 text-emerald-300 border-emerald-800 hover:bg-emerald-900/60'
             }`}
-            title="Chuyển đổi chế độ cơ sở dữ liệu"
+            title={t('accountant.toggleDbTitle')}
           >
             <Database className="w-3 h-3" />
-            <span className="hidden sm:inline">{isMock ? 'Mock DB' : 'Live API'}</span>
+            <span className="hidden sm:inline">
+              {isMock ? t('accountant.mockDb') : t('accountant.liveApi')}
+            </span>
           </button>
 
           {/* Language Switcher */}
@@ -116,10 +119,10 @@ export const AccountantHeader: React.FC = () => {
             type="button"
             onClick={() => setRole('admin')}
             className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title="Mở trang Quản trị Admin"
+            title={t('accountant.switchAdmin')}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden md:inline">Admin</span>
+            <span className="hidden md:inline">{t('nav.adminShort')}</span>
           </button>
 
           {/* Switch to POS */}
@@ -127,10 +130,10 @@ export const AccountantHeader: React.FC = () => {
             type="button"
             onClick={() => setRole('seller')}
             className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title="Mở màn hình Thu ngân POS"
+            title={t('accountant.switchPos')}
           >
             <CreditCard className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Quầy POS</span>
+            <span className="hidden sm:inline">{t('nav.posShort')}</span>
           </button>
 
           {/* Switch to Customer Web */}
@@ -141,15 +144,11 @@ export const AccountantHeader: React.FC = () => {
               setCustomerView('menu');
             }}
             className="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
-            title="Xem giao diện Khách hàng"
+            title={t('accountant.switchCustomer')}
           >
             <Store className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Web Khách Hàng</span>
+            <span className="hidden sm:inline">{t('nav.customerWeb')}</span>
           </button>
-
-          <span className="sr-only">
-            <BarChart3 className="w-3 h-3" />
-          </span>
         </div>
       </div>
     </header>

@@ -23,3 +23,7 @@ sepay:
   bank-code: ${BANK_CODE:}
   account-number: ${BANK_ACCOUNT_NUMBER:}
   account-name: ${BANK_ACCOUNT_NAME:}
+
+app:
+  mock-data:
+    enabled: ${APP_USE_MOCK_DATA:false}

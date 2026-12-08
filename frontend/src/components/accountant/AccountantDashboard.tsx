@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   DollarSign,
   Clock,
@@ -14,10 +15,21 @@ import {
   FileSpreadsheet,
   Calendar,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  Wallet,
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { FinanceSummary, Order, PaymentStatus, SepayConfig } from '../../types';
+import {
+  CreateExpenseRequest,
+  Expense,
+  FinanceSummary,
+  Order,
+  PaymentStatus,
+  SepayConfig
+} from '../../types';
 import {
   computeFinanceSummaryFromOrders,
   exportFinanceLedgerCsv,
@@ -26,26 +38,25 @@ import {
 import { orderService } from '../../services/orderService';
 import { Pagination } from '../common/Pagination';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { DailyRevenueExpenseChart, PaymentDonutChart } from './AccountantCharts';
+import { AccountantExpensesTab } from './AccountantExpensesTab';
+import { AccountantTradingTab } from './AccountantTradingTab';
 
-type AccountantTab = 'overview' | 'ledger' | 'sepay';
+type AccountantTab = 'overview' | 'expenses' | 'trading' | 'orders' | 'sepay';
 type DatePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
 
 const toYmd = (date: Date): string =>
   date.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-const formatShortDate = (ymd: string): string => {
-  const parts = ymd.split('-');
-  if (parts.length !== 3) return ymd;
-  return `${parts[2]}/${parts[1]}`;
-};
-
 export const AccountantDashboard: React.FC = () => {
+  const { t } = useTranslation();
   const {
     orders,
     isMock,
     refreshOrders,
     reconcileOrderPayment,
     formatCurrency,
+    getLocalizedText,
     showNotification
   } = useStore();
 
@@ -55,17 +66,19 @@ export const AccountantDashboard: React.FC = () => {
   const [toDate, setToDate] = useState<string>('');
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
 
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [summary, setSummary] = useState<FinanceSummary>(() =>
     computeFinanceSummaryFromOrders(orders)
   );
   const [sepayConfig, setSepayConfig] = useState<SepayConfig | null>(null);
 
-  // Ledger filters & pagination
+  // Orders & Pricing ledger filters & expansion
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [methodFilter, setMethodFilter] = useState<string>('ALL');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>('ALL');
   const [ledgerPage, setLedgerPage] = useState<number>(1);
   const [ledgerPageSize, setLedgerPageSize] = useState<number>(10);
+  const [expandedOrderIds, setExpandedOrderIds] = useState<Record<string, boolean>>({});
 
   // Reconcile confirmation modal
   const [reconcileTarget, setReconcileTarget] = useState<{
@@ -98,43 +111,63 @@ export const AccountantDashboard: React.FC = () => {
     }
   };
 
-  const loadFinanceData = useCallback(async () => {
-    const data = await financeService.getSummary(
-      orders,
-      fromDate || undefined,
-      toDate || undefined
-    );
-    setSummary(data);
-  }, [orders, fromDate, toDate]);
-
   useEffect(() => {
     let cancelled = false;
-    financeService
-      .getSummary(orders, fromDate || undefined, toDate || undefined)
-      .then((data) => {
-        if (!cancelled) setSummary(data);
-      });
+    const fromArg = fromDate || undefined;
+    const toArg = toDate || undefined;
+
+    Promise.all([
+      financeService.getExpenses(fromArg, toArg),
+      financeService.getSummary(orders, fromArg, toArg)
+    ]).then(([expList, sumData]) => {
+      if (cancelled) return;
+      setExpenses(expList);
+      setSummary(sumData);
+    });
+
     return () => {
       cancelled = true;
     };
-  }, [orders, fromDate, toDate]);
+  }, [orders, fromDate, toDate, isMock]);
 
   useEffect(() => {
     orderService.getSepayConfig().then(setSepayConfig);
   }, [isMock]);
 
+  const reloadAllFinance = async () => {
+    const fromArg = fromDate || undefined;
+    const toArg = toDate || undefined;
+    const [expList, sumData] = await Promise.all([
+      financeService.getExpenses(fromArg, toArg),
+      financeService.getSummary(orders, fromArg, toArg)
+    ]);
+    setExpenses(expList);
+    setSummary(sumData);
+  };
+
   const handleRefreshAll = async () => {
     setIsRefreshing(true);
     try {
       await refreshOrders();
-      await loadFinanceData();
-      showNotification('Đã đồng bộ số liệu tài chính mới nhất!', 'info');
+      await reloadAllFinance();
+      showNotification(t('accountant.msgSynced'), 'info');
     } finally {
       setIsRefreshing(false);
     }
   };
 
-  // Filtered orders for Ledger & CSV export
+  const handleCreateExpense = async (payload: CreateExpenseRequest) => {
+    await financeService.createExpense(payload);
+    await reloadAllFinance();
+    showNotification(t('accountant.msgExpenseAdded'), 'success');
+  };
+
+  const handleDeleteExpense = async (id: string) => {
+    await financeService.deleteExpense(id);
+    await reloadAllFinance();
+    showNotification(t('accountant.msgExpenseDeleted'), 'info');
+  };
+
   const dateFilteredOrders = useMemo(() => {
     return orders.filter((o) => {
       if (!fromDate && !toDate) return true;
@@ -173,14 +206,6 @@ export const AccountantDashboard: React.FC = () => {
     return ledgerOrders.slice(start, start + ledgerPageSize);
   }, [ledgerOrders, ledgerPage, ledgerPageSize]);
 
-  const maxDailyTotal = useMemo(() => {
-    const maxVal = summary.dailyRevenue.reduce(
-      (max, d) => Math.max(max, d.paidRevenue + d.pendingRevenue),
-      0
-    );
-    return maxVal > 0 ? maxVal : 1;
-  }, [summary.dailyRevenue]);
-
   const totalMethodRevenue = useMemo(
     () => summary.paymentMethodBreakdown.reduce((sum, m) => sum + m.totalAmount, 0),
     [summary.paymentMethodBreakdown]
@@ -193,9 +218,9 @@ export const AccountantDashboard: React.FC = () => {
         reconcileTarget.order.publicId || reconcileTarget.order.id,
         reconcileTarget.nextPaymentStatus
       );
-      await loadFinanceData();
+      await reloadAllFinance();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Không thể đối soát thanh toán';
+      const msg = err instanceof Error ? err.message : t('accountant.msgReconcileError');
       showNotification(msg, 'error');
     } finally {
       setReconcileTarget(null);
@@ -204,22 +229,35 @@ export const AccountantDashboard: React.FC = () => {
 
   const handleExportCsv = () => {
     const suffix = fromDate || toDate ? `${fromDate || 'start'}_to_${toDate || 'now'}` : 'all';
-    exportFinanceLedgerCsv(ledgerOrders, `chickenfun-so-cai-${suffix}.csv`);
-    showNotification(`Đã xuất ${ledgerOrders.length} dòng giao dịch ra file CSV!`, 'success');
+    exportFinanceLedgerCsv(
+      ledgerOrders,
+      {
+        index: t('accountant.csvHeaders.index'),
+        orderNumber: t('accountant.csvHeaders.orderNumber'),
+        paymentCode: t('accountant.csvHeaders.paymentCode'),
+        sepayTxId: t('accountant.csvHeaders.sepayTxId'),
+        createdAt: t('accountant.csvHeaders.createdAt'),
+        paidAt: t('accountant.csvHeaders.paidAt'),
+        channel: t('accountant.csvHeaders.channel'),
+        customer: t('accountant.csvHeaders.customer'),
+        phone: t('accountant.csvHeaders.phone'),
+        method: t('accountant.csvHeaders.method'),
+        subtotal: t('accountant.csvHeaders.subtotal'),
+        tax: t('accountant.csvHeaders.tax'),
+        shipping: t('accountant.csvHeaders.shipping'),
+        voucherDiscount: t('accountant.csvHeaders.voucherDiscount'),
+        pointsDiscount: t('accountant.csvHeaders.pointsDiscount'),
+        total: t('accountant.csvHeaders.total'),
+        orderStatus: t('accountant.csvHeaders.orderStatus'),
+        paymentStatus: t('accountant.csvHeaders.paymentStatus')
+      },
+      `chickenfun-so-cai-${suffix}.csv`
+    );
+    showNotification(t('accountant.msgCsvExported', { count: ledgerOrders.length }), 'success');
   };
 
-  const getMethodLabel = (method: string) => {
-    if (method === 'CASH') return 'Tiền mặt (COD/POS)';
-    if (method === 'QR_TRANSFER') return 'VietQR / SePay';
-    if (method === 'CARD') return 'Thẻ ngân hàng';
-    return method;
-  };
-
-  const getOrderTypeLabel = (type: string) => {
-    if (type === 'DELIVERY') return 'Giao tận nơi';
-    if (type === 'TAKEAWAY') return 'Mang về';
-    if (type === 'DINE_IN') return 'Ăn tại quán';
-    return type;
+  const toggleOrderExpand = (orderId: string) => {
+    setExpandedOrderIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
   };
 
   return (
@@ -228,10 +266,10 @@ export const AccountantDashboard: React.FC = () => {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-[#1F1D1A] tracking-tight">
-            Quản Lý & Thống Kê Tài Chính
+            {t('accountant.pageTitle')}
           </h1>
           <p className="text-xs sm:text-sm text-[#736B63] mt-1">
-            Theo dõi thực thu, công nợ chờ thu, khấu trừ khuyến mãi & đối soát giao dịch SePay VietQR
+            {t('accountant.pageSubtitle')}
           </p>
         </div>
 
@@ -243,7 +281,7 @@ export const AccountantDashboard: React.FC = () => {
             className="cursor-pointer inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 text-stone-800 border border-[#EFE9DE] px-3.5 py-2 rounded-xl text-xs font-bold shadow-2xs transition disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-emerald-600 ${isRefreshing ? 'animate-spin' : ''}`} />
-            <span>Làm mới số liệu</span>
+            <span>{t('accountant.refreshBtn')}</span>
           </button>
 
           <button
@@ -252,7 +290,7 @@ export const AccountantDashboard: React.FC = () => {
             className="cursor-pointer inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Xuất sổ cái CSV ({ledgerOrders.length})</span>
+            <span>{t('accountant.exportCsvBtn', { count: ledgerOrders.length })}</span>
           </button>
         </div>
       </div>
@@ -262,14 +300,14 @@ export const AccountantDashboard: React.FC = () => {
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-500 mr-1">
             <Calendar className="w-3.5 h-3.5 text-emerald-600" />
-            Kỳ báo cáo:
+            {t('accountant.periodLabel')}
           </span>
           {(
             [
-              { key: 'all', label: 'Toàn thời gian' },
-              { key: 'today', label: 'Hôm nay' },
-              { key: '7d', label: '7 ngày qua' },
-              { key: '30d', label: '30 ngày qua' }
+              { key: 'all', label: t('accountant.presetAll') },
+              { key: 'today', label: t('accountant.presetToday') },
+              { key: '7d', label: t('accountant.preset7d') },
+              { key: '30d', label: t('accountant.preset30d') }
             ] as const
           ).map((item) => (
             <button
@@ -288,7 +326,7 @@ export const AccountantDashboard: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <label className="text-stone-500 font-semibold">Từ:</label>
+          <label className="text-stone-500 font-semibold">{t('accountant.fromLabel')}</label>
           <input
             type="date"
             value={fromDate}
@@ -299,7 +337,7 @@ export const AccountantDashboard: React.FC = () => {
             }}
             className="px-2.5 py-1.5 rounded-xl border border-stone-200 bg-stone-50 text-stone-800 font-mono text-xs"
           />
-          <label className="text-stone-500 font-semibold">Đến:</label>
+          <label className="text-stone-500 font-semibold">{t('accountant.toLabel')}</label>
           <input
             type="date"
             value={toDate}
@@ -318,13 +356,16 @@ export const AccountantDashboard: React.FC = () => {
         <div className="bg-white rounded-[1.75rem] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-[#EFE9DE] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-[#A39B91] uppercase tracking-wider">
-              Thực Thu Đã Nhận (PAID)
+              {t('accountant.kpiRevenueTitle')}
             </span>
             <h3 className="text-2xl font-black text-emerald-700 mt-1 tracking-tight">
               {formatCurrency(summary.netPaidRevenue)}
             </h3>
             <p className="text-[11px] text-stone-500 mt-1">
-              {summary.paidOrders} đơn đã thu • TB {formatCurrency(summary.averageOrderValue)}/đơn
+              {t('accountant.kpiRevenueSub', {
+                count: summary.paidOrders,
+                avg: formatCurrency(summary.averageOrderValue)
+              })}
             </p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -335,13 +376,13 @@ export const AccountantDashboard: React.FC = () => {
         <div className="bg-white rounded-[1.75rem] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-[#EFE9DE] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-[#A39B91] uppercase tracking-wider">
-              Công Nợ / Chờ Thu (PENDING)
+              {t('accountant.kpiPendingTitle')}
             </span>
             <h3 className="text-2xl font-black text-amber-700 mt-1 tracking-tight">
               {formatCurrency(summary.pendingReceivable)}
             </h3>
             <p className="text-[11px] text-stone-500 mt-1">
-              {summary.pendingOrders} đơn chờ thu (COD / QR)
+              {t('accountant.kpiPendingSub', { count: summary.pendingOrders })}
             </p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
@@ -352,34 +393,44 @@ export const AccountantDashboard: React.FC = () => {
         <div className="bg-white rounded-[1.75rem] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-[#EFE9DE] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-[#A39B91] uppercase tracking-wider">
-              Giảm Giá & Thuế VAT
+              {t('accountant.kpiExpenseTitle')}
             </span>
-            <h3 className="text-2xl font-black text-[#D9383A] mt-1 tracking-tight">
-              {formatCurrency(summary.totalDiscount)}
+            <h3 className="text-2xl font-black text-rose-700 mt-1 tracking-tight">
+              {formatCurrency(summary.totalExpenses || 0)}
             </h3>
             <p className="text-[11px] text-stone-500 mt-1">
-              Thuế VAT: {formatCurrency(summary.totalTax)}
+              {t('accountant.kpiExpenseSub', {
+                purchase: formatCurrency(summary.totalPurchaseCost || 0),
+                operating: formatCurrency(summary.totalOperatingCost || 0)
+              })}
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-red-50 text-[#D9383A] flex items-center justify-center shrink-0">
-            <Receipt className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <Wallet className="w-6 h-6" />
           </div>
         </div>
 
         <div className="bg-white rounded-[1.75rem] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-[#EFE9DE] flex items-center justify-between">
           <div>
             <span className="text-[11px] font-bold text-[#A39B91] uppercase tracking-wider">
-              Đối Soát Tự Động SePay
+              {t('accountant.kpiProfitTitle')}
             </span>
-            <h3 className="text-2xl font-black text-blue-700 mt-1 tracking-tight">
-              {formatCurrency(summary.sepayReconciledAmount)}
+            <h3
+              className={`text-2xl font-black mt-1 tracking-tight ${
+                (summary.netProfit ?? 0) >= 0 ? 'text-blue-700' : 'text-[#D9383A]'
+              }`}
+            >
+              {formatCurrency(summary.netProfit ?? summary.netPaidRevenue - (summary.totalExpenses || 0))}
             </h3>
             <p className="text-[11px] text-stone-500 mt-1">
-              {summary.sepayReconciledCount} giao dịch đã khớp webhook
+              {t('accountant.kpiProfitSub', {
+                count: summary.sepayReconciledCount,
+                amount: formatCurrency(summary.sepayReconciledAmount)
+              })}
             </p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-            <QrCode className="w-6 h-6" />
+            <Receipt className="w-6 h-6" />
           </div>
         </div>
       </div>
@@ -396,20 +447,46 @@ export const AccountantDashboard: React.FC = () => {
           }`}
         >
           <TrendingUp className="w-3.5 h-3.5" />
-          <span>Tổng Quan & Biểu Đồ</span>
+          <span>{t('accountant.tabOverview')}</span>
         </button>
 
         <button
           type="button"
-          onClick={() => setActiveTab('ledger')}
+          onClick={() => setActiveTab('expenses')}
           className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 ${
-            activeTab === 'ledger'
+            activeTab === 'expenses'
+              ? 'bg-[#18181B] text-white shadow-xs'
+              : 'bg-white text-stone-600 border border-[#EFE9DE] hover:bg-stone-50'
+          }`}
+        >
+          <Wallet className="w-3.5 h-3.5" />
+          <span>{t('accountant.tabExpenses', { count: expenses.length })}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('trading')}
+          className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 ${
+            activeTab === 'trading'
+              ? 'bg-[#18181B] text-white shadow-xs'
+              : 'bg-white text-stone-600 border border-[#EFE9DE] hover:bg-stone-50'
+          }`}
+        >
+          <ArrowLeftRight className="w-3.5 h-3.5" />
+          <span>{t('accountant.tabTrading', { count: dateFilteredOrders.length + expenses.length })}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('orders')}
+          className={`cursor-pointer px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 ${
+            activeTab === 'orders'
               ? 'bg-[#18181B] text-white shadow-xs'
               : 'bg-white text-stone-600 border border-[#EFE9DE] hover:bg-stone-50'
           }`}
         >
           <FileSpreadsheet className="w-3.5 h-3.5" />
-          <span>Sổ Cái & Đối Soát Thu Tiền ({ledgerOrders.length})</span>
+          <span>{t('accountant.tabOrders', { count: ledgerOrders.length })}</span>
         </button>
 
         <button
@@ -422,95 +499,32 @@ export const AccountantDashboard: React.FC = () => {
           }`}
         >
           <QrCode className="w-3.5 h-3.5" />
-          <span>Đối Soát SePay VietQR ({sepayOrders.length})</span>
+          <span>{t('accountant.tabSepay', { count: sepayOrders.length })}</span>
         </button>
       </div>
 
-      {/* TAB 1: OVERVIEW & ANALYTICS */}
+      {/* TAB 1: OVERVIEW & CHARTS */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
-          {/* Daily Revenue Bar Chart */}
-          <div className="bg-white rounded-[2rem] border border-[#EFE9DE] p-6 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 className="font-black text-base text-[#1F1D1A]">
-                  Biểu Đồ Doanh Thu Theo Ngày
-                </h2>
-                <p className="text-xs text-[#736B63]">
-                  So sánh phần thực thu (xanh ngọc) và chờ thu (vàng hổ phách) theo từng ngày
-                </p>
-              </div>
-              <div className="flex items-center gap-4 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1.5 text-emerald-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500" />
-                  Đã thu (PAID)
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-amber-700">
-                  <span className="w-2.5 h-2.5 rounded-xs bg-amber-400" />
-                  Chờ thu (PENDING)
-                </span>
-              </div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-7">
+              <DailyRevenueExpenseChart data={summary.dailyRevenue} formatCurrency={formatCurrency} />
             </div>
-
-            {summary.dailyRevenue.length === 0 ? (
-              <div className="py-12 text-center text-xs text-stone-400">
-                Chưa có dữ liệu giao dịch trong khoảng thời gian đã chọn.
-              </div>
-            ) : (
-              <div className="pt-4 overflow-x-auto">
-                <div className="min-w-[460px] flex items-end gap-3 h-56 px-2 border-b border-stone-200 pb-2">
-                  {summary.dailyRevenue.map((day) => {
-                    const total = day.paidRevenue + day.pendingRevenue;
-                    const paidPct = Math.round((day.paidRevenue / maxDailyTotal) * 100);
-                    const pendingPct = Math.round((day.pendingRevenue / maxDailyTotal) * 100);
-                    return (
-                      <div
-                        key={day.date}
-                        className="flex-1 min-w-[44px] flex flex-col items-center h-full justify-end group relative"
-                      >
-                        {/* Hover Tooltip */}
-                        <div className="hidden group-hover:block absolute -top-2 z-20 bg-stone-900 text-white text-[10px] rounded-xl px-2.5 py-1.5 shadow-lg whitespace-nowrap pointer-events-none">
-                          <div className="font-bold">{day.date} ({day.orderCount} đơn)</div>
-                          <div className="text-emerald-300">Đã thu: {formatCurrency(day.paidRevenue)}</div>
-                          <div className="text-amber-300">Chờ thu: {formatCurrency(day.pendingRevenue)}</div>
-                        </div>
-
-                        <div className="text-[10px] font-bold text-stone-600 mb-1 truncate max-w-full">
-                          {total >= 1000 ? `${Math.round(total / 1000)}k` : total}
-                        </div>
-
-                        <div className="w-full max-w-[38px] h-40 flex flex-col justify-end rounded-t-xl overflow-hidden bg-stone-100">
-                          {pendingPct > 0 && (
-                            <div
-                              style={{ height: `${pendingPct}%` }}
-                              className="w-full bg-amber-400 transition-all duration-300"
-                            />
-                          )}
-                          {paidPct > 0 && (
-                            <div
-                              style={{ height: `${paidPct}%` }}
-                              className="w-full bg-emerald-500 transition-all duration-300"
-                            />
-                          )}
-                        </div>
-
-                        <div className="text-[10px] font-mono font-bold text-stone-500 mt-1.5">
-                          {formatShortDate(day.date)}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+            <div className="lg:col-span-5">
+              <PaymentDonutChart
+                methods={summary.paymentMethodBreakdown}
+                paidRevenue={summary.netPaidRevenue}
+                totalExpenses={summary.totalExpenses || 0}
+                formatCurrency={formatCurrency}
+              />
+            </div>
           </div>
 
-          {/* Payment Method + P&L Mini Breakdown */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            {/* Payment Method Breakdown */}
+            {/* Payment Method Breakdown Bars */}
             <div className="lg:col-span-7 bg-white rounded-[2rem] border border-[#EFE9DE] p-6 shadow-2xs space-y-4">
               <h3 className="font-black text-sm text-[#1F1D1A] uppercase tracking-wider">
-                Cơ Cấu Theo Phương Thức Thanh Toán
+                {t('accountant.methodBreakdownTitle')}
               </h3>
 
               <div className="space-y-4">
@@ -526,9 +540,9 @@ export const AccountantDashboard: React.FC = () => {
                           {m.paymentMethod === 'CASH' && <Banknote className="w-4 h-4 text-amber-600" />}
                           {m.paymentMethod === 'QR_TRANSFER' && <QrCode className="w-4 h-4 text-blue-600" />}
                           {m.paymentMethod === 'CARD' && <CreditCard className="w-4 h-4 text-purple-600" />}
-                          <span>{getMethodLabel(m.paymentMethod)}</span>
+                          <span>{t(`paymentMethod.${m.paymentMethod}`)}</span>
                           <span className="text-[11px] font-normal text-stone-400">
-                            ({m.orderCount} đơn • {pct}%)
+                            ({t('accountant.ordersCount', { count: m.orderCount })} • {pct}%)
                           </span>
                         </div>
                         <span className="font-black text-stone-900">
@@ -548,8 +562,14 @@ export const AccountantDashboard: React.FC = () => {
                         />
                       </div>
                       <div className="flex justify-between text-[11px] text-stone-500">
-                        <span>Đã thu: <strong className="text-emerald-700">{formatCurrency(m.paidAmount)}</strong></span>
-                        <span>Chờ thu: <strong className="text-amber-700">{formatCurrency(m.pendingAmount)}</strong></span>
+                        <span>
+                          {t('accountant.paidLabel')}{' '}
+                          <strong className="text-emerald-700">{formatCurrency(m.paidAmount)}</strong>
+                        </span>
+                        <span>
+                          {t('accountant.pendingLabel')}{' '}
+                          <strong className="text-amber-700">{formatCurrency(m.pendingAmount)}</strong>
+                        </span>
                       </div>
                     </div>
                   );
@@ -560,57 +580,67 @@ export const AccountantDashboard: React.FC = () => {
             {/* P&L Accounting Statement */}
             <div className="lg:col-span-5 bg-white rounded-[2rem] border border-[#EFE9DE] p-6 shadow-2xs space-y-4">
               <h3 className="font-black text-sm text-[#1F1D1A] uppercase tracking-wider">
-                Bảng Cân Đối Doanh Thu & Khấu Trừ
+                {t('accountant.pnlTitle')}
               </h3>
 
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2 text-xs">
                 <div className="flex justify-between py-1.5 border-b border-stone-100">
-                  <span className="text-stone-600">Doanh thu gộp món ăn (Subtotal)</span>
+                  <span className="text-stone-600">{t('accountant.pnlGrossSubtotal')}</span>
                   <strong className="text-stone-900">{formatCurrency(summary.grossSubtotal)}</strong>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-stone-100">
-                  <span className="text-stone-600">Thuế GTGT (VAT)</span>
+                  <span className="text-stone-600">{t('accountant.pnlVat')}</span>
                   <strong className="text-stone-900">+{formatCurrency(summary.totalTax)}</strong>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-stone-100">
-                  <span className="text-stone-600">Phí vận chuyển thu hộ</span>
+                  <span className="text-stone-600">{t('accountant.pnlDeliveryFee')}</span>
                   <strong className="text-stone-900">+{formatCurrency(summary.totalDeliveryFee)}</strong>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-stone-100 text-[#D9383A]">
-                  <span>Khấu trừ Voucher khuyến mãi</span>
+                  <span>{t('accountant.pnlVoucherDiscount')}</span>
                   <strong>-{formatCurrency(summary.totalVoucherDiscount)}</strong>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-stone-100 text-amber-700">
-                  <span>Khấu trừ Điểm thành viên</span>
+                  <span>{t('accountant.pnlPointsDiscount')}</span>
                   <strong>-{formatCurrency(summary.totalPointsDiscount)}</strong>
                 </div>
+                <div className="flex justify-between py-1.5 border-b border-stone-100 text-rose-700">
+                  <span>{t('accountant.pnlTotalExpenses')}</span>
+                  <strong>-{formatCurrency(summary.totalExpenses || 0)}</strong>
+                </div>
                 <div className="flex justify-between py-1.5 border-b border-stone-100 text-stone-500">
-                  <span>Đơn đã hủy / Lỗi ({summary.cancelledOrders} đơn)</span>
+                  <span>{t('accountant.pnlCancelled', { count: summary.cancelledOrders })}</span>
                   <span>{formatCurrency(summary.cancelledOrFailedAmount)}</span>
                 </div>
                 <div className="flex justify-between pt-2 text-sm font-black text-emerald-700">
-                  <span>Tổng Thực Thu Đã Xác Nhận</span>
-                  <span>{formatCurrency(summary.netPaidRevenue)}</span>
+                  <span>{t('accountant.pnlNetProfit')}</span>
+                  <span>
+                    {formatCurrency(
+                      summary.netProfit ?? summary.netPaidRevenue - (summary.totalExpenses || 0)
+                    )}
+                  </span>
                 </div>
               </div>
 
               <div className="pt-3 border-t border-stone-100 space-y-2">
                 <div className="text-[11px] font-bold text-stone-500 uppercase">
-                  Theo kênh bán hàng
+                  {t('accountant.channelTitle')}
                 </div>
                 <div className="grid grid-cols-3 gap-2">
-                  {summary.orderTypeBreakdown.map((t) => (
+                  {summary.orderTypeBreakdown.map((ch) => (
                     <div
-                      key={t.orderType}
+                      key={ch.orderType}
                       className="bg-[#FAF7F2] rounded-xl p-2.5 border border-[#EFE9DE] text-center"
                     >
                       <div className="text-[10px] font-bold text-stone-500">
-                        {getOrderTypeLabel(t.orderType)}
+                        {t(`orderType.${ch.orderType}`)}
                       </div>
                       <div className="text-xs font-black text-stone-900 mt-0.5">
-                        {formatCurrency(t.totalAmount)}
+                        {formatCurrency(ch.totalAmount)}
                       </div>
-                      <div className="text-[10px] text-stone-400">{t.orderCount} đơn</div>
+                      <div className="text-[10px] text-stone-400">
+                        {t('accountant.ordersCount', { count: ch.orderCount })}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -620,10 +650,34 @@ export const AccountantDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 2: TRANSACTION LEDGER & MANUAL RECONCILIATION */}
-      {activeTab === 'ledger' && (
+      {/* TAB 2: EXPENSE MANAGEMENT */}
+      {activeTab === 'expenses' && (
+        <AccountantExpensesTab
+          expenses={expenses}
+          onCreateExpense={handleCreateExpense}
+          onDeleteExpense={handleDeleteExpense}
+          formatCurrency={formatCurrency}
+          showNotification={showNotification}
+        />
+      )}
+
+      {/* TAB 3: PURCHASE & SALES CASHFLOW */}
+      {activeTab === 'trading' && (
+        <AccountantTradingTab
+          orders={dateFilteredOrders}
+          expenses={expenses}
+          formatCurrency={formatCurrency}
+        />
+      )}
+
+      {/* TAB 4: ORDERS & ITEMIZED PRICING LEDGER */}
+      {activeTab === 'orders' && (
         <div className="bg-white rounded-[2rem] border border-[#EFE9DE] p-6 shadow-2xs space-y-4">
-          {/* Search & Filter Row */}
+          <div>
+            <h3 className="font-black text-base text-[#1F1D1A]">{t('accountant.ordersTitle')}</h3>
+            <p className="text-xs text-[#736B63]">{t('accountant.ordersSub')}</p>
+          </div>
+
           <div className="flex flex-col md:flex-row gap-3 justify-between">
             <div className="relative flex-1 max-w-md">
               <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -634,7 +688,7 @@ export const AccountantDashboard: React.FC = () => {
                   setSearchQuery(e.target.value);
                   setLedgerPage(1);
                 }}
-                placeholder="Tìm mã đơn, mã CK CF..., mã GD SePay, tên/SĐT khách..."
+                placeholder={t('accountant.searchLedgerPlaceholder')}
                 className="w-full pl-10 pr-4 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs focus:border-emerald-600 focus:outline-none"
               />
             </div>
@@ -648,10 +702,10 @@ export const AccountantDashboard: React.FC = () => {
                 }}
                 className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-700"
               >
-                <option value="ALL">Tất cả PTTT</option>
-                <option value="CASH">Tiền mặt</option>
-                <option value="QR_TRANSFER">VietQR / SePay</option>
-                <option value="CARD">Thẻ</option>
+                <option value="ALL">{t('accountant.allMethods')}</option>
+                <option value="CASH">{t('paymentMethod.CASH')}</option>
+                <option value="QR_TRANSFER">{t('paymentMethod.QR_TRANSFER')}</option>
+                <option value="CARD">{t('paymentMethod.CARD')}</option>
               </select>
 
               <select
@@ -662,106 +716,182 @@ export const AccountantDashboard: React.FC = () => {
                 }}
                 className="px-3 py-2 rounded-xl border border-stone-200 bg-stone-50 text-xs font-bold text-stone-700"
               >
-                <option value="ALL">Tất cả trạng thái TT</option>
-                <option value="PAID">Đã thanh toán (PAID)</option>
-                <option value="PENDING">Chờ thu (PENDING)</option>
-                <option value="FAILED">Lỗi (FAILED)</option>
+                <option value="ALL">{t('accountant.allPaymentStatuses')}</option>
+                <option value="PAID">{t('paymentStatus.PAID')}</option>
+                <option value="PENDING">{t('paymentStatus.PENDING')}</option>
+                <option value="FAILED">{t('paymentStatus.FAILED')}</option>
               </select>
             </div>
           </div>
 
-          {/* Ledger Table */}
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-400">
-                  <th className="py-3 px-3">Mã đơn / Mã CK</th>
-                  <th className="py-3 px-3">Khách hàng & Kênh</th>
-                  <th className="py-3 px-3">PTTT</th>
-                  <th className="py-3 px-3 text-right">Tổng thu</th>
-                  <th className="py-3 px-3">Trạng thái TT</th>
-                  <th className="py-3 px-3">SePay TX</th>
-                  <th className="py-3 px-3 text-right">Đối soát</th>
+                  <th className="py-3 px-3">{t('accountant.colOrderCode')}</th>
+                  <th className="py-3 px-3">{t('accountant.colCustomerChannel')}</th>
+                  <th className="py-3 px-3">{t('accountant.colPriceBreakdown')}</th>
+                  <th className="py-3 px-3 text-right">{t('accountant.colTotalDue')}</th>
+                  <th className="py-3 px-3">{t('accountant.colPaymentStatus')}</th>
+                  <th className="py-3 px-3">{t('accountant.colSepayTx')}</th>
+                  <th className="py-3 px-3 text-right">{t('accountant.colReconcile')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100">
                 {pagedLedgerOrders.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="py-10 text-center text-stone-400">
-                      Không tìm thấy giao dịch phù hợp bộ lọc.
+                      {t('accountant.noOrders')}
                     </td>
                   </tr>
                 ) : (
-                  pagedLedgerOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-[#FAF7F2]/60 transition">
-                      <td className="py-3 px-3">
-                        <div className="font-mono font-black text-stone-900">{order.orderNumber}</div>
-                        {order.paymentCode && (
-                          <div className="font-mono text-[10px] text-blue-700 font-bold">
-                            CK: {order.paymentCode}
-                          </div>
+                  pagedLedgerOrders.map((order) => {
+                    const isExpanded = !!expandedOrderIds[order.id];
+                    return (
+                      <React.Fragment key={order.id}>
+                        <tr className="hover:bg-[#FAF7F2]/60 transition">
+                          <td className="py-3 px-3">
+                            <div className="font-mono font-black text-stone-900">
+                              {order.orderNumber}
+                            </div>
+                            {order.paymentCode && (
+                              <div className="font-mono text-[10px] text-blue-700 font-bold">
+                                {order.paymentCode}
+                              </div>
+                            )}
+                            <div className="text-[10px] text-stone-400">
+                              {order.createdAt ? new Date(order.createdAt).toLocaleString() : ''}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="font-bold text-stone-800">{order.customerName}</div>
+                            <div className="text-[10px] text-stone-500">
+                              {t(`orderType.${order.orderType}`)} • {t(`status.${order.status}`)} •{' '}
+                              {t(`paymentMethod.${order.paymentMethod}`)}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => toggleOrderExpand(order.id)}
+                              className="cursor-pointer mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 hover:underline"
+                            >
+                              {isExpanded ? (
+                                <>
+                                  <ChevronUp className="w-3 h-3" />
+                                  <span>{t('accountant.hideItemsBtn')}</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ChevronDown className="w-3 h-3" />
+                                  <span>
+                                    {t('accountant.viewItemsBtn', {
+                                      count: order.items?.length || 0
+                                    })}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          </td>
+                          <td className="py-3 px-3 text-[11px] text-stone-600 space-y-0.5">
+                            <div>
+                              {t('accountant.subtotalShort')}{' '}
+                              <strong className="text-stone-900">
+                                {formatCurrency(order.subtotal || 0)}
+                              </strong>
+                            </div>
+                            <div>
+                              {t('accountant.vatShort')} {formatCurrency(order.tax || 0)} •{' '}
+                              {t('accountant.shipShort')} {formatCurrency(order.deliveryFee || 0)}
+                            </div>
+                            {order.discount > 0 && (
+                              <div className="text-emerald-700 font-semibold">
+                                {t('accountant.discountShort')} -{formatCurrency(order.discount)}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            <div className="font-black text-sm text-[#D9383A]">
+                              {formatCurrency(order.totalAmount)}
+                            </div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <span
+                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black ${
+                                order.paymentStatus === 'PAID'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : order.paymentStatus === 'FAILED'
+                                  ? 'bg-red-100 text-red-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {t(`paymentStatus.${order.paymentStatus}`)}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 font-mono text-[11px] text-stone-600">
+                            {order.sepayTransactionId ? `#${order.sepayTransactionId}` : '—'}
+                          </td>
+                          <td className="py-3 px-3 text-right">
+                            {order.status !== 'CANCELLED' && order.paymentStatus === 'PENDING' ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReconcileTarget({ order, nextPaymentStatus: 'PAID' })
+                                }
+                                className="cursor-pointer inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition"
+                              >
+                                <CheckCircle2 className="w-3 h-3" />
+                                <span>{t('accountant.reconcileConfirmBtn')}</span>
+                              </button>
+                            ) : (
+                              <span className="text-[11px] text-stone-400">
+                                {order.paidAt
+                                  ? new Date(order.paidAt).toLocaleTimeString()
+                                  : t('accountant.lockedLabel')}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {/* Expandable Itemized Menu & Price Details */}
+                        {isExpanded && (
+                          <tr className="bg-[#FAF7F2]">
+                            <td colSpan={7} className="px-6 py-3">
+                              <div className="rounded-xl border border-[#EFE9DE] bg-white p-3 space-y-1.5">
+                                {order.items.map((item, idx) => (
+                                  <div
+                                    key={item.id || idx}
+                                    className="flex items-center justify-between text-[11px] py-1 border-b border-stone-100 last:border-b-0"
+                                  >
+                                    <div>
+                                      <span className="font-bold text-stone-800">
+                                        {getLocalizedText(item.productName)}
+                                      </span>
+                                      {item.customizationNote && (
+                                        <span className="text-stone-400 ml-2">
+                                          ({item.customizationNote})
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="font-mono text-stone-700 flex items-center gap-3">
+                                      <span>
+                                        {t('accountant.itemUnitPrice')}:{' '}
+                                        {formatCurrency(item.unitPrice)}
+                                      </span>
+                                      <span>
+                                        {t('accountant.itemQty')}: {item.quantity}
+                                      </span>
+                                      <strong className="text-stone-900">
+                                        {t('accountant.itemTotal')}: {formatCurrency(item.totalPrice)}
+                                      </strong>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
                         )}
-                        <div className="text-[10px] text-stone-400">
-                          {order.createdAt ? new Date(order.createdAt).toLocaleString('vi-VN') : ''}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3">
-                        <div className="font-bold text-stone-800">{order.customerName}</div>
-                        <div className="text-[10px] text-stone-500">
-                          {getOrderTypeLabel(order.orderType)} • Đơn: {order.status}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 font-semibold text-stone-700">
-                        {getMethodLabel(order.paymentMethod)}
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        <div className="font-black text-stone-900">
-                          {formatCurrency(order.totalAmount)}
-                        </div>
-                        {order.discount > 0 && (
-                          <div className="text-[10px] text-emerald-700">
-                            Giảm {formatCurrency(order.discount)}
-                          </div>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black ${
-                            order.paymentStatus === 'PAID'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : order.paymentStatus === 'FAILED'
-                              ? 'bg-red-100 text-red-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {order.paymentStatus}
-                        </span>
-                      </td>
-                      <td className="py-3 px-3 font-mono text-[11px] text-stone-600">
-                        {order.sepayTransactionId ? `#${order.sepayTransactionId}` : '—'}
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        {order.status !== 'CANCELLED' && order.paymentStatus === 'PENDING' ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReconcileTarget({ order, nextPaymentStatus: 'PAID' })
-                            }
-                            className="cursor-pointer inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition"
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>Xác nhận thu</span>
-                          </button>
-                        ) : (
-                          <span className="text-[11px] text-stone-400">
-                            {order.paidAt
-                              ? new Date(order.paidAt).toLocaleTimeString('vi-VN')
-                              : 'Đã khóa'}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))
+                      </React.Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -777,15 +907,14 @@ export const AccountantDashboard: React.FC = () => {
               setLedgerPageSize(size);
               setLedgerPage(1);
             }}
-            itemLabel="giao dịch"
+            itemLabel={t('pagination.orders')}
           />
         </div>
       )}
 
-      {/* TAB 3: SEPAY VIETQR RECONCILIATION */}
+      {/* TAB 5: SEPAY VIETQR RECONCILIATION */}
       {activeTab === 'sepay' && (
         <div className="space-y-6">
-          {/* Bank Config Banner */}
           <div className="bg-stone-900 text-white rounded-[2rem] p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-stone-800">
             <div className="flex items-start gap-3">
               <div className="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0">
@@ -793,29 +922,32 @@ export const AccountantDashboard: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <div className="text-[11px] font-black uppercase tracking-wider text-emerald-400">
-                  Cấu Hình Tài Khoản Nhận Tiền SePay
+                  {t('accountant.sepayBannerTag')}
                 </div>
                 <h3 className="text-base font-black">
                   {sepayConfig?.bankCode || 'MBBank'} •{' '}
                   <span className="font-mono text-amber-300">
-                    {sepayConfig?.accountNumber || 'Chưa cấu hình'}
+                    {sepayConfig?.accountNumber || t('accountant.sepayNotConfigured')}
                   </span>
                 </h3>
                 <p className="text-xs text-stone-400">
-                  Chủ tài khoản: <strong className="text-stone-200">{sepayConfig?.accountName || '---'}</strong> • Tiền tố nhận diện: <span className="font-mono text-emerald-300">CF</span>
+                  {t('accountant.sepayHolderPrefix')}{' '}
+                  <strong className="text-stone-200">{sepayConfig?.accountName || '---'}</strong> •{' '}
+                  {t('accountant.sepayPrefixHint')}{' '}
+                  <span className="font-mono text-emerald-300">CF</span>
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-3 text-xs">
               <div className="bg-stone-800 px-4 py-2.5 rounded-2xl border border-stone-700 text-center">
-                <div className="text-[10px] text-stone-400">Khớp Webhook</div>
+                <div className="text-[10px] text-stone-400">{t('accountant.sepayMatchedCount')}</div>
                 <div className="font-black text-emerald-400 text-base">
-                  {summary.sepayReconciledCount} GD
+                  {summary.sepayReconciledCount}
                 </div>
               </div>
               <div className="bg-stone-800 px-4 py-2.5 rounded-2xl border border-stone-700 text-center">
-                <div className="text-[10px] text-stone-400">Tổng Đã Khớp</div>
+                <div className="text-[10px] text-stone-400">{t('accountant.sepayMatchedTotal')}</div>
                 <div className="font-black text-white text-base">
                   {formatCurrency(summary.sepayReconciledAmount)}
                 </div>
@@ -823,15 +955,14 @@ export const AccountantDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* SePay QR Orders Table */}
           <div className="bg-white rounded-[2rem] border border-[#EFE9DE] p-6 shadow-2xs space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="font-black text-sm text-[#1F1D1A]">
-                Danh Sách Giao Dịch Chuyển Khoản VietQR ({sepayOrders.length})
+                {t('accountant.sepayTableTitle', { count: sepayOrders.length })}
               </h3>
               <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 px-3 py-1 rounded-full font-bold">
                 <AlertCircle className="w-3.5 h-3.5" />
-                Đơn có Mã GD SePay là đơn đã đối soát tự động qua Webhook
+                {t('accountant.sepayTableHint')}
               </span>
             </div>
 
@@ -839,19 +970,19 @@ export const AccountantDashboard: React.FC = () => {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-stone-200 text-[11px] uppercase tracking-wider text-stone-400">
-                    <th className="py-3 px-3">Mã đơn</th>
-                    <th className="py-3 px-3">Mã CK (VietQR)</th>
-                    <th className="py-3 px-3">Mã GD SePay</th>
-                    <th className="py-3 px-3 text-right">Số tiền</th>
-                    <th className="py-3 px-3">Trạng thái</th>
-                    <th className="py-3 px-3">Thời gian khớp</th>
+                    <th className="py-3 px-3">{t('accountant.csvHeaders.orderNumber')}</th>
+                    <th className="py-3 px-3">{t('accountant.sepayCodeCol')}</th>
+                    <th className="py-3 px-3">{t('accountant.colSepayTx')}</th>
+                    <th className="py-3 px-3 text-right">{t('accountant.colAmount')}</th>
+                    <th className="py-3 px-3">{t('accountant.colPaymentStatus')}</th>
+                    <th className="py-3 px-3">{t('accountant.sepayMatchedTime')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100">
                   {sepayOrders.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="py-10 text-center text-stone-400">
-                        Chưa có giao dịch VietQR nào trong kỳ báo cáo.
+                        {t('accountant.noSepayOrders')}
                       </td>
                     </tr>
                   ) : (
@@ -869,7 +1000,7 @@ export const AccountantDashboard: React.FC = () => {
                               #{o.sepayTransactionId}
                             </span>
                           ) : (
-                            <span className="text-stone-400">Chưa có</span>
+                            <span className="text-stone-400">{t('accountant.sepayNoneTx')}</span>
                           )}
                         </td>
                         <td className="py-3 px-3 text-right font-black text-stone-900">
@@ -883,11 +1014,11 @@ export const AccountantDashboard: React.FC = () => {
                                 : 'bg-amber-100 text-amber-800'
                             }`}
                           >
-                            {o.paymentStatus}
+                            {t(`paymentStatus.${o.paymentStatus}`)}
                           </span>
                         </td>
                         <td className="py-3 px-3 text-stone-500">
-                          {o.paidAt ? new Date(o.paidAt).toLocaleString('vi-VN') : 'Đang chờ'}
+                          {o.paidAt ? new Date(o.paidAt).toLocaleString() : t('accountant.sepayWaiting')}
                         </td>
                       </tr>
                     ))
@@ -905,10 +1036,14 @@ export const AccountantDashboard: React.FC = () => {
           isOpen={!!reconcileTarget}
           onCancel={() => setReconcileTarget(null)}
           onConfirm={handleConfirmReconcile}
-          title="Xác nhận đối soát thu tiền"
-          message={`Xác nhận đã thu đủ ${formatCurrency(reconcileTarget.order.totalAmount)} cho đơn hàng ${reconcileTarget.order.orderNumber} (${getMethodLabel(reconcileTarget.order.paymentMethod)})?`}
-          confirmText="Xác nhận đã thu"
-          cancelText="Hủy bỏ"
+          title={t('accountant.reconcileModalTitle')}
+          message={t('accountant.reconcileModalMsg', {
+            amount: formatCurrency(reconcileTarget.order.totalAmount),
+            orderNumber: reconcileTarget.order.orderNumber,
+            method: t(`paymentMethod.${reconcileTarget.order.paymentMethod}`)
+          })}
+          confirmText={t('accountant.reconcileModalConfirm')}
+          cancelText={t('admin.cancel')}
           variant="primary"
         />
       )}

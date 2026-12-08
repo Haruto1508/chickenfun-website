@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * Báo cáo tổng hợp tài chính & thống kê doanh thu dành cho Kế toán.
+ * Báo cáo tổng hợp tài chính, doanh thu, chi phí & lợi nhuận dành cho Kế toán.
  */
 @Data
 @NoArgsConstructor
@@ -27,6 +27,11 @@ public class FinanceSummaryDto {
     private BigDecimal totalDeliveryFee;
     private BigDecimal averageOrderValue;
 
+    private BigDecimal totalExpenses;
+    private BigDecimal totalPurchaseCost;
+    private BigDecimal totalOperatingCost;
+    private BigDecimal netProfit;
+
     private long totalOrders;
     private long paidOrders;
     private long pendingOrders;
@@ -37,6 +42,7 @@ public class FinanceSummaryDto {
 
     private List<PaymentMethodStatDto> paymentMethodBreakdown;
     private List<OrderTypeStatDto> orderTypeBreakdown;
+    private List<ExpenseCategoryStatDto> expenseCategoryBreakdown;
     private List<DailyRevenueDto> dailyRevenue;
 
     @Data
@@ -65,11 +71,22 @@ public class FinanceSummaryDto {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
+    public static class ExpenseCategoryStatDto {
+        private String category;
+        private long count;
+        private BigDecimal totalAmount;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
     public static class DailyRevenueDto {
         private String date;
         private long orderCount;
         private BigDecimal paidRevenue;
         private BigDecimal pendingRevenue;
         private BigDecimal discountTotal;
+        private BigDecimal expenseTotal;
     }
 }

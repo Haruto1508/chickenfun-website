@@ -976,7 +976,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const updated = await financeService.reconcilePaymentStatus(orderId, paymentStatus);
     if (updated) {
       syncUpdatedOrder(updated);
-      showNotification(`Đã cập nhật đối soát thanh toán (${paymentStatus}) cho đơn ${updated.orderNumber}`, 'success');
+      showNotification(
+        t('accountant.msgReconciled', {
+          status: paymentStatus,
+          orderNumber: updated.orderNumber
+        }),
+        'success'
+      );
     }
     return updated;
   };

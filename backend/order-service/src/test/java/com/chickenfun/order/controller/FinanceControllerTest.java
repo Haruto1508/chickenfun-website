@@ -1,6 +1,8 @@
 package com.chickenfun.order.controller;
 
 import com.chickenfun.common.dto.ApiResponse;
+import com.chickenfun.order.dto.CreateExpenseRequestDto;
+import com.chickenfun.order.dto.ExpenseDto;
 import com.chickenfun.order.dto.FinanceSummaryDto;
 import com.chickenfun.order.dto.OrderDto;
 import com.chickenfun.order.dto.ReconcilePaymentRequestDto;
@@ -16,6 +18,7 @@ import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -35,6 +38,8 @@ class FinanceControllerTest {
         FinanceSummaryDto dto = FinanceSummaryDto.builder()
                 .netPaidRevenue(BigDecimal.valueOf(500000))
                 .pendingReceivable(BigDecimal.valueOf(100000))
+                .totalExpenses(BigDecimal.valueOf(150000))
+                .netProfit(BigDecimal.valueOf(350000))
                 .totalOrders(5)
                 .build();
 
@@ -47,6 +52,7 @@ class FinanceControllerTest {
         assertEquals(HttpStatus.OK, res.getStatusCode());
         assertNotNull(res.getBody());
         assertEquals(BigDecimal.valueOf(500000), res.getBody().getData().getNetPaidRevenue());
+        assertEquals(BigDecimal.valueOf(350000), res.getBody().getData().getNetProfit());
         verify(financeService, times(1)).getFinanceSummary(from, to);
     }
 
@@ -66,5 +72,35 @@ class FinanceControllerTest {
         assertEquals(HttpStatus.OK, res.getStatusCode());
         assertNotNull(res.getBody());
         assertEquals("PAID", res.getBody().getData().getPaymentStatus());
+    }
+
+    @Test
+    @DisplayName("3. GET/POST/DELETE /api/v1/finance/expenses hoạt động đúng")
+    void testExpensesEndpoints() {
+        ExpenseDto dto = ExpenseDto.builder()
+                .id("exp_1")
+                .title("Nhập gà tươi")
+                .category("INGREDIENTS")
+                .amount(BigDecimal.valueOf(500000))
+                .build();
+
+        when(financeService.getExpenses(null, null, null)).thenReturn(List.of(dto));
+        ResponseEntity<ApiResponse<List<ExpenseDto>>> listRes = financeController.getExpenses(null, null, null);
+        assertEquals(HttpStatus.OK, listRes.getStatusCode());
+        assertEquals(1, listRes.getBody().getData().size());
+
+        CreateExpenseRequestDto req = CreateExpenseRequestDto.builder()
+                .title("Nhập gà tươi")
+                .category("INGREDIENTS")
+                .amount(BigDecimal.valueOf(500000))
+                .build();
+        when(financeService.createExpense(req)).thenReturn(dto);
+        ResponseEntity<ApiResponse<ExpenseDto>> createRes = financeController.createExpense(req);
+        assertEquals(HttpStatus.CREATED, createRes.getStatusCode());
+        assertEquals("exp_1", createRes.getBody().getData().getId());
+
+        ResponseEntity<ApiResponse<Void>> delRes = financeController.deleteExpense("exp_1");
+        assertEquals(HttpStatus.OK, delRes.getStatusCode());
+        verify(financeService, times(1)).deleteExpense("exp_1");
     }
 }

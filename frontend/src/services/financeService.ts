@@ -1,5 +1,8 @@
 import {
+  CreateExpenseRequest,
   DailyRevenuePoint,
+  Expense,
+  ExpenseCategoryStat,
   FinanceSummary,
   Order,
   OrderTypeStat,
@@ -21,11 +24,20 @@ const toLocalYmd = (iso?: string): string => {
 export const computeFinanceSummaryFromOrders = (
   orders: Order[],
   from?: string,
-  to?: string
+  to?: string,
+  expenses: Expense[] = []
 ): FinanceSummary => {
   const filtered = orders.filter((o) => {
     if (!from && !to) return true;
     const d = toLocalYmd(o.createdAt);
+    if (from && d < from) return false;
+    if (to && d > to) return false;
+    return true;
+  });
+
+  const filteredExpenses = expenses.filter((e) => {
+    if (!from && !to) return true;
+    const d = e.expenseDate || toLocalYmd(e.createdAt);
     if (from && d < from) return false;
     if (to && d > to) return false;
     return true;
@@ -62,6 +74,21 @@ export const computeFinanceSummaryFromOrders = (
   );
 
   const dailyMap = new Map<string, DailyRevenuePoint>();
+
+  const ensureDay = (day: string): DailyRevenuePoint => {
+    const existing = dailyMap.get(day);
+    if (existing) return existing;
+    const fresh: DailyRevenuePoint = {
+      date: day,
+      orderCount: 0,
+      paidRevenue: 0,
+      pendingRevenue: 0,
+      discountTotal: 0,
+      expenseTotal: 0
+    };
+    dailyMap.set(day, fresh);
+    return fresh;
+  };
 
   for (const o of filtered) {
     const status = (o.status || 'PENDING').toUpperCase();
@@ -128,19 +155,33 @@ export const computeFinanceSummaryFromOrders = (
     tStat.totalAmount += amount;
     typeMap.set(orderType, tStat);
 
-    const day = toLocalYmd(o.createdAt);
-    const dStat = dailyMap.get(day) || {
-      date: day,
-      orderCount: 0,
-      paidRevenue: 0,
-      pendingRevenue: 0,
-      discountTotal: 0
-    };
+    const dStat = ensureDay(toLocalYmd(o.createdAt));
     dStat.orderCount += 1;
     dStat.discountTotal += discount;
     if (isPaid) dStat.paidRevenue += amount;
     else dStat.pendingRevenue += amount;
-    dailyMap.set(day, dStat);
+  }
+
+  let totalExpenses = 0;
+  let totalPurchaseCost = 0;
+  let totalOperatingCost = 0;
+  const expenseCatMap = new Map<string, ExpenseCategoryStat>();
+
+  for (const e of filteredExpenses) {
+    const amt = Number(e.amount || 0);
+    const cat = (e.category || 'OTHER').toUpperCase();
+    const expType = (e.expenseType || 'OPERATING').toUpperCase();
+    totalExpenses += amt;
+    if (expType === 'PURCHASE') totalPurchaseCost += amt;
+    else totalOperatingCost += amt;
+
+    const cStat = expenseCatMap.get(cat) || { category: cat, count: 0, totalAmount: 0 };
+    cStat.count += 1;
+    cStat.totalAmount += amt;
+    expenseCatMap.set(cat, cStat);
+
+    const dStat = ensureDay(e.expenseDate || toLocalYmd(e.createdAt));
+    dStat.expenseTotal += amt;
   }
 
   const activeCount = paidOrders + pendingOrders;
@@ -160,6 +201,10 @@ export const computeFinanceSummaryFromOrders = (
     totalTax,
     totalDeliveryFee,
     averageOrderValue,
+    totalExpenses,
+    totalPurchaseCost,
+    totalOperatingCost,
+    netProfit: netPaidRevenue - totalExpenses,
     totalOrders: filtered.length,
     paidOrders,
     pendingOrders,
@@ -168,6 +213,7 @@ export const computeFinanceSummaryFromOrders = (
     sepayReconciledAmount,
     paymentMethodBreakdown: Array.from(methodMap.values()),
     orderTypeBreakdown: Array.from(typeMap.values()),
+    expenseCategoryBreakdown: Array.from(expenseCatMap.values()),
     dailyRevenue
   };
 };
@@ -180,26 +226,51 @@ const escapeCsv = (val: unknown): string => {
   return s;
 };
 
-export const exportFinanceLedgerCsv = (orders: Order[], filename = 'chickenfun-finance-ledger.csv'): void => {
+export interface LedgerCsvHeaders {
+  index: string;
+  orderNumber: string;
+  paymentCode: string;
+  sepayTxId: string;
+  createdAt: string;
+  paidAt: string;
+  channel: string;
+  customer: string;
+  phone: string;
+  method: string;
+  subtotal: string;
+  tax: string;
+  shipping: string;
+  voucherDiscount: string;
+  pointsDiscount: string;
+  total: string;
+  orderStatus: string;
+  paymentStatus: string;
+}
+
+export const exportFinanceLedgerCsv = (
+  orders: Order[],
+  headerLabels: LedgerCsvHeaders,
+  filename = 'chickenfun-finance-ledger.csv'
+): void => {
   const headers = [
-    'STT',
-    'Mã đơn hàng',
-    'Mã chuyển khoản (SePay)',
-    'Mã GD SePay',
-    'Ngày tạo',
-    'Ngày thanh toán',
-    'Kênh bán hàng',
-    'Khách hàng',
-    'Số điện thoại',
-    'Phương thức thanh toán',
-    'Tạm tính (VND)',
-    'Thuế VAT (VND)',
-    'Phí giao hàng (VND)',
-    'Giảm Voucher (VND)',
-    'Giảm Điểm (VND)',
-    'Tổng cộng (VND)',
-    'Trạng thái đơn',
-    'Trạng thái thanh toán'
+    headerLabels.index,
+    headerLabels.orderNumber,
+    headerLabels.paymentCode,
+    headerLabels.sepayTxId,
+    headerLabels.createdAt,
+    headerLabels.paidAt,
+    headerLabels.channel,
+    headerLabels.customer,
+    headerLabels.phone,
+    headerLabels.method,
+    headerLabels.subtotal,
+    headerLabels.tax,
+    headerLabels.shipping,
+    headerLabels.voucherDiscount,
+    headerLabels.pointsDiscount,
+    headerLabels.total,
+    headerLabels.orderStatus,
+    headerLabels.paymentStatus
   ];
 
   const rows = orders.map((o, idx) => [
@@ -239,9 +310,21 @@ export const exportFinanceLedgerCsv = (orders: Order[], filename = 'chickenfun-f
 };
 
 export const financeService = {
-  async getSummary(ordersFallback: Order[], from?: string, to?: string): Promise<FinanceSummary> {
+  async getSummary(
+    ordersFallback: Order[],
+    from?: string,
+    to?: string,
+    expensesFallback: Expense[] = []
+  ): Promise<FinanceSummary> {
     if (isMockEnabled()) {
-      return Promise.resolve(computeFinanceSummaryFromOrders(ordersFallback, from, to));
+      return Promise.resolve(
+        computeFinanceSummaryFromOrders(
+          ordersFallback,
+          from,
+          to,
+          expensesFallback.length > 0 ? expensesFallback : MockStorage.getExpenses()
+        )
+      );
     }
     try {
       const params = new URLSearchParams();
@@ -256,7 +339,12 @@ export const financeService = {
       return json.data !== undefined ? json.data : json;
     } catch (err) {
       console.warn('API error, computing finance summary from local orders:', err);
-      return computeFinanceSummaryFromOrders(ordersFallback, from, to);
+      return computeFinanceSummaryFromOrders(
+        ordersFallback,
+        from,
+        to,
+        expensesFallback.length > 0 ? expensesFallback : MockStorage.getExpenses()
+      );
     }
   },
 
@@ -275,5 +363,66 @@ export const financeService = {
     }
     const json = await res.json();
     return json.data !== undefined ? json.data : json;
+  },
+
+  async getExpenses(from?: string, to?: string, category?: string): Promise<Expense[]> {
+    if (isMockEnabled()) {
+      return Promise.resolve(
+        MockStorage.getExpenses().filter((e) => {
+          if (from && e.expenseDate < from) return false;
+          if (to && e.expenseDate > to) return false;
+          if (category && category !== 'ALL' && e.category !== category) return false;
+          return true;
+        })
+      );
+    }
+    try {
+      const params = new URLSearchParams();
+      if (from) params.set('from', from);
+      if (to) params.set('to', to);
+      if (category && category !== 'ALL') params.set('category', category);
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      const res = await fetch(`${API_BASE_URL}/finance/expenses${qs}`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
+      const json = await res.json();
+      return json.data !== undefined ? json.data : json;
+    } catch (err) {
+      console.warn('API error, falling back to mock expenses:', err);
+      return MockStorage.getExpenses();
+    }
+  },
+
+  async createExpense(payload: CreateExpenseRequest): Promise<Expense> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.createExpense(payload));
+    }
+    const res = await fetch(`${API_BASE_URL}/finance/expenses`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
+    const json = await res.json();
+    return json.data !== undefined ? json.data : json;
+  },
+
+  async deleteExpense(id: string): Promise<void> {
+    if (isMockEnabled()) {
+      MockStorage.deleteExpense(id);
+      return Promise.resolve();
+    }
+    const res = await fetch(`${API_BASE_URL}/finance/expenses/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders()
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
   }
 };

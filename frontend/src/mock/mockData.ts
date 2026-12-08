@@ -1,4 +1,4 @@
-import { Category, Product, Order, User, Voucher, DeliveryAddress } from '../types';
+import { Category, Product, Order, User, Voucher, DeliveryAddress, Expense } from '../types';
 
 export const INITIAL_ADDRESSES: DeliveryAddress[] = [
   {
@@ -830,5 +830,60 @@ export const INITIAL_ORDERS: Order[] = [
     cashierName: 'Nguyễn Mai Linh (Quầy 01)',
     createdAt: '2026-11-21T22:15:00.000Z',
     updatedAt: '2026-11-21T22:25:00.000Z'
+  }
+];
+
+export const INITIAL_EXPENSES: Expense[] = [
+  {
+    id: 'exp_mock_001',
+    title: 'Nhập thịt gà tươi CP (35kg) & bột chiên giòn',
+    category: 'INGREDIENTS',
+    expenseType: 'PURCHASE',
+    amount: 2450000,
+    vendor: 'CP Foods Việt Nam',
+    paymentMethod: 'BANK_TRANSFER',
+    referenceCode: 'HD-CP-261201',
+    expenseDate: '2026-11-20',
+    note: 'Đơn nhập nguyên liệu định kỳ tuần',
+    createdBy: 'Kế toán trưởng'
+  },
+  {
+    id: 'exp_mock_002',
+    title: 'Nhập dầu ăn công nghiệp & tương ớt gói',
+    category: 'INGREDIENTS',
+    expenseType: 'PURCHASE',
+    amount: 980000,
+    vendor: 'Tường An Distributor',
+    paymentMethod: 'QR_TRANSFER',
+    referenceCode: 'HD-TA-261204',
+    expenseDate: '2026-11-21',
+    note: 'Dầu chiên bếp chính + 10 thùng tương',
+    createdBy: 'Kế toán trưởng'
+  },
+  {
+    id: 'exp_mock_003',
+    title: 'Hộp giấy đựng gà rán & túi kraft in logo',
+    category: 'PACKAGING',
+    expenseType: 'PURCHASE',
+    amount: 620000,
+    vendor: 'Bao Bì Xanh Sài Gòn',
+    paymentMethod: 'CASH',
+    referenceCode: 'HD-BB-261205',
+    expenseDate: '2026-11-21',
+    note: '2.000 hộp + túi mang về',
+    createdBy: 'Thu ngân Q1'
+  },
+  {
+    id: 'exp_mock_004',
+    title: 'Tiền điện & gas hệ thống bếp chiên',
+    category: 'UTILITIES',
+    expenseType: 'OPERATING',
+    amount: 1350000,
+    vendor: 'EVN HCMC & PetroGas',
+    paymentMethod: 'BANK_TRANSFER',
+    referenceCode: 'EVN-112026',
+    expenseDate: '2026-11-21',
+    note: 'Thanh toán định kỳ',
+    createdBy: 'Kế toán trưởng'
   }
 ];

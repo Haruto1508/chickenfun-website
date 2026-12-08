@@ -243,6 +243,52 @@ export interface DailyRevenuePoint {
   paidRevenue: number;
   pendingRevenue: number;
   discountTotal: number;
+  expenseTotal: number;
+}
+
+export type ExpenseCategory =
+  | 'INGREDIENTS'
+  | 'PACKAGING'
+  | 'UTILITIES'
+  | 'STAFF'
+  | 'RENT'
+  | 'MARKETING'
+  | 'OTHER';
+
+export type ExpenseType = 'PURCHASE' | 'OPERATING';
+
+export interface Expense {
+  id: string;
+  title: string;
+  category: ExpenseCategory | string;
+  expenseType: ExpenseType | string;
+  amount: number;
+  vendor?: string;
+  paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'QR_TRANSFER' | string;
+  referenceCode?: string;
+  expenseDate: string;
+  note?: string;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+export interface CreateExpenseRequest {
+  title: string;
+  category: string;
+  expenseType: string;
+  amount: number;
+  vendor?: string;
+  paymentMethod: string;
+  referenceCode?: string;
+  expenseDate: string;
+  note?: string;
+  createdBy?: string;
+}
+
+export interface ExpenseCategoryStat {
+  category: string;
+  count: number;
+  totalAmount: number;
 }
 
 export interface FinanceSummary {
@@ -256,6 +302,10 @@ export interface FinanceSummary {
   totalTax: number;
   totalDeliveryFee: number;
   averageOrderValue: number;
+  totalExpenses: number;
+  totalPurchaseCost: number;
+  totalOperatingCost: number;
+  netProfit: number;
   totalOrders: number;
   paidOrders: number;
   pendingOrders: number;
@@ -264,6 +314,7 @@ export interface FinanceSummary {
   sepayReconciledAmount: number;
   paymentMethodBreakdown: PaymentMethodStat[];
   orderTypeBreakdown: OrderTypeStat[];
+  expenseCategoryBreakdown: ExpenseCategoryStat[];
   dailyRevenue: DailyRevenuePoint[];
 }
 

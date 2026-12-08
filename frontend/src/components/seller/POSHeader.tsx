@@ -162,10 +162,10 @@ export const POSHeader: React.FC = () => {
             type="button"
             onClick={() => setRole('accountant')}
             className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title="Đến trang Kế toán & Tài chính"
+            title={t('accountant.portalName')}
           >
             <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden md:inline">Kế toán</span>
+            <span className="hidden md:inline">{t('nav.accountantShort')}</span>
           </button>
 
           {/* Switch to Admin */}
