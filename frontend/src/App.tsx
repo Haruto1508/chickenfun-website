@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useStore } from './context/StoreContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
@@ -17,6 +17,7 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 export const AppContent: React.FC = () => {
   const { role, customerView } = useStore();
+  const [isAccountantMobileSidebarOpen, setIsAccountantMobileSidebarOpen] = useState(false);
 
   // Standalone Cashier / POS Screen: Completely separated, zero customer header/footer, 100% viewport height with internal scroll
   if (role === 'seller') {
@@ -52,10 +53,13 @@ export const AppContent: React.FC = () => {
   if (role === 'accountant') {
     return (
       <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#1F1D1A]">
-        <AccountantHeader />
-        <main className="flex-1">
+        <AccountantHeader onOpenMobileSidebar={() => setIsAccountantMobileSidebarOpen(true)} />
+        <main className="flex-1 flex">
           <ErrorBoundary>
-            <AccountantDashboard />
+            <AccountantDashboard
+              isMobileSidebarOpen={isAccountantMobileSidebarOpen}
+              onCloseMobileSidebar={() => setIsAccountantMobileSidebarOpen(false)}
+            />
           </ErrorBoundary>
         </main>
         <NotificationToast />

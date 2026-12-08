@@ -7,12 +7,17 @@ import {
   CreditCard,
   ShieldCheck,
   ChevronDown,
-  FileSpreadsheet
+  FileSpreadsheet,
+  Menu
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
 
-export const AccountantHeader: React.FC = () => {
+interface AccountantHeaderProps {
+  onOpenMobileSidebar?: () => void;
+}
+
+export const AccountantHeader: React.FC<AccountantHeaderProps> = ({ onOpenMobileSidebar }) => {
   const { t } = useTranslation();
   const {
     setRole,
@@ -35,12 +40,24 @@ export const AccountantHeader: React.FC = () => {
   return (
     <header className="bg-[#18181B] text-white border-b border-stone-800 sticky top-0 z-40 select-none shadow-md">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        {/* Left: Accountant Branding */}
-        <div
-          onClick={goToHome}
-          className="flex items-center gap-3 cursor-pointer group select-none"
-          title={t('accountant.backToHomeTitle')}
-        >
+        {/* Left: Accountant Branding + Mobile Sidebar Trigger */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          {onOpenMobileSidebar && (
+            <button
+              type="button"
+              onClick={onOpenMobileSidebar}
+              className="lg:hidden cursor-pointer p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 transition"
+              title={t('accountant.sidebarOpenMenu')}
+              aria-label={t('accountant.sidebarOpenMenu')}
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          )}
+          <div
+            onClick={goToHome}
+            className="flex items-center gap-3 cursor-pointer group select-none min-w-0"
+            title={t('accountant.backToHomeTitle')}
+          >
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xs shadow-sm group-hover:from-emerald-400 group-hover:to-teal-600 transition">
             ACC
           </div>
@@ -54,10 +71,11 @@ export const AccountantHeader: React.FC = () => {
                 {t('accountant.portalBadge')}
               </span>
             </div>
-            <div className="text-[11px] text-stone-400 mt-0.5">
+            <div className="text-[11px] text-stone-400 mt-0.5 truncate hidden sm:block">
               {t('accountant.portalSubtitle')}
             </div>
           </div>
+        </div>
         </div>
 
         {/* Right: Tools & Role Switch */}

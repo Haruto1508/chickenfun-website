@@ -41,24 +41,35 @@ import { ConfirmModal } from '../common/ConfirmModal';
 import { DailyRevenueExpenseChart, PaymentDonutChart } from './AccountantCharts';
 import { AccountantExpensesTab } from './AccountantExpensesTab';
 import { AccountantTradingTab } from './AccountantTradingTab';
+import { AccountantSidebar, AccountantTab } from './AccountantSidebar';
 
-type AccountantTab = 'overview' | 'expenses' | 'trading' | 'orders' | 'sepay';
 type DatePreset = 'all' | 'today' | '7d' | '30d' | 'custom';
+
+interface AccountantDashboardProps {
+  isMobileSidebarOpen?: boolean;
+  onCloseMobileSidebar?: () => void;
+}
 
 const toYmd = (date: Date): string =>
   date.toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-export const AccountantDashboard: React.FC = () => {
+export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({
+  isMobileSidebarOpen = false,
+  onCloseMobileSidebar = () => {}
+}) => {
   const { t } = useTranslation();
   const {
     orders,
     isMock,
+    setRole,
     refreshOrders,
     reconcileOrderPayment,
     formatCurrency,
     getLocalizedText,
     showNotification
   } = useStore();
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
 
   const [activeTab, setActiveTab] = useState<AccountantTab>('overview');
   const [datePreset, setDatePreset] = useState<DatePreset>('all');
@@ -261,7 +272,30 @@ export const AccountantDashboard: React.FC = () => {
   };
 
   return (
-    <div className="py-7 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div className="flex w-full min-h-full">
+      <AccountantSidebar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        counts={{
+          expenses: expenses.length,
+          trading: dateFilteredOrders.length + expenses.length,
+          orders: ledgerOrders.length,
+          sepay: sepayOrders.length
+        }}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={onCloseMobileSidebar}
+        onRefresh={handleRefreshAll}
+        isRefreshing={isRefreshing}
+        onExportCsv={handleExportCsv}
+        onSwitchRole={(nextRole) => {
+          onCloseMobileSidebar();
+          setRole(nextRole);
+        }}
+      />
+
+      <div className="flex-1 min-w-0 py-7 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
       {/* Top Heading + Actions */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
@@ -435,8 +469,8 @@ export const AccountantDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#EFE9DE] pb-3">
+      {/* Mobile Quick Tabs (<lg) - Desktop uses left Sidebar */}
+      <div className="flex lg:hidden overflow-x-auto gap-2 border-b border-[#EFE9DE] pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('overview')}
@@ -1047,6 +1081,7 @@ export const AccountantDashboard: React.FC = () => {
           variant="primary"
         />
       )}
+      </div>
     </div>
   );
 };
