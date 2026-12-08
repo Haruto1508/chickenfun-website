@@ -2,29 +2,76 @@ import { User } from '../types';
 import { isMockEnabled, API_BASE_URL, getAuthHeaders } from './config';
 import { MockStorage } from '../mock/mockStorage';
 
+const decodeJwtPayload = (token: string): Record<string, any> | null => {
+  try {
+    const parts = token.split('.');
+    if (parts.length < 2) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    return JSON.parse(jsonPayload);
+  } catch {
+    return null;
+  }
+};
+
 export const userService = {
-  async loginWithGoogle(email: string, name?: string, avatarUrl?: string, googleId?: string): Promise<User> {
+  async loginWithGoogle(
+    email: string,
+    name?: string,
+    avatarUrl?: string,
+    googleId?: string,
+    idToken?: string,
+    mode?: 'LOGIN' | 'REGISTER' | 'GENERAL'
+  ): Promise<User> {
+    const tokenClaims = idToken ? decodeJwtPayload(idToken) : null;
+    const resolvedEmail = (tokenClaims?.email || email || '').trim().toLowerCase();
+    const resolvedName = tokenClaims?.name || name;
+    const resolvedAvatar = tokenClaims?.picture || avatarUrl;
+    const resolvedGoogleId = tokenClaims?.sub || googleId;
+
     if (isMockEnabled()) {
-      return Promise.resolve(MockStorage.loginWithGoogle(email, name, avatarUrl));
+      return Promise.resolve(
+        MockStorage.loginWithGoogle(resolvedEmail, resolvedName, resolvedAvatar, resolvedGoogleId, mode)
+      );
     }
+
+    let res: Response;
     try {
-      const res = await fetch(`${API_BASE_URL}/users/auth/google`, {
+      res = await fetch(`${API_BASE_URL}/users/auth/google`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ email, name, avatarUrl, googleId })
+        body: JSON.stringify({
+          email: resolvedEmail || undefined,
+          name: resolvedName,
+          avatarUrl: resolvedAvatar,
+          googleId: resolvedGoogleId,
+          idToken,
+          mode
+        })
       });
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => null);
-        throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
-      }
-      const json = await res.json();
-      const user: User = json.data !== undefined ? json.data : json;
-      MockStorage.setCurrentUser(user);
-      return user;
-    } catch (err) {
-      console.warn('API error, falling back to mock Google login:', err);
-      return MockStorage.loginWithGoogle(email, name, avatarUrl);
+    } catch (networkErr) {
+      console.warn('Network error during Google login, falling back to mock:', networkErr);
+      return MockStorage.loginWithGoogle(resolvedEmail, resolvedName, resolvedAvatar, resolvedGoogleId, mode);
     }
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
+
+    const json = await res.json();
+    const rawUser: User = json.data !== undefined ? json.data : json;
+    const normalizedUser: User = {
+      ...rawUser,
+      role: String(rawUser.role || 'customer').toLowerCase() as User['role']
+    };
+    MockStorage.setCurrentUser(normalizedUser);
+    return normalizedUser;
   },
 
   async loginStaff(
@@ -233,5 +280,90 @@ export const userService = {
           (u.phone && u.phone.includes(q))
       );
     }
+  },
+
+  async listStaffAccounts(): Promise<User[]> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.getStaffAccounts());
+    }
+    try {
+      const res = await fetch(`${API_BASE_URL}/users/admin/staff`, {
+        headers: getAuthHeaders()
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+      }
+      const json = await res.json();
+      const list: User[] = json.data !== undefined ? json.data : json;
+      return list.map((u) => ({
+        ...u,
+        role: String(u.role || 'customer').toLowerCase() as User['role']
+      }));
+    } catch (err) {
+      console.warn('API error, falling back to mock staff list:', err);
+      return MockStorage.getStaffAccounts();
+    }
+  },
+
+  async createStaffAccount(payload: {
+    email: string;
+    name: string;
+    password: string;
+    phone?: string;
+    address?: string;
+    role: 'SELLER' | 'ACCOUNTANT' | 'ADMIN';
+  }): Promise<User> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.createStaffAccount(payload));
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}/users/admin/staff`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+    } catch (networkErr) {
+      console.warn('Network error during createStaffAccount, using mock fallback:', networkErr);
+      return MockStorage.createStaffAccount(payload);
+    }
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
+    const json = await res.json();
+    const rawUser: User = json.data !== undefined ? json.data : json;
+    return {
+      ...rawUser,
+      role: String(rawUser.role || 'customer').toLowerCase() as User['role']
+    };
+  },
+
+  async updateStaffRole(publicId: string, role: 'SELLER' | 'ACCOUNTANT' | 'ADMIN'): Promise<User> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.updateStaffRole(publicId, role));
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}/users/admin/staff/${publicId}/role`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ role })
+      });
+    } catch (networkErr) {
+      console.warn('Network error during updateStaffRole, using mock fallback:', networkErr);
+      return MockStorage.updateStaffRole(publicId, role);
+    }
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
+    const json = await res.json();
+    const rawUser: User = json.data !== undefined ? json.data : json;
+    return {
+      ...rawUser,
+      role: String(rawUser.role || 'customer').toLowerCase() as User['role']
+    };
   }
 };

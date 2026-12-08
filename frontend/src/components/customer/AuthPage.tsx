@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { INITIAL_USERS } from '../../mock/mockData';
+import { GoogleSignInButton } from '../common/GoogleSignInButton';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'register';
@@ -60,6 +61,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
 
   // Custom Google Email Form
   const [customEmail, setCustomEmail] = useState<string>('');
+  const [googleName, setGoogleName] = useState<string>('');
+  const googleEmailInputRef = useRef<HTMLInputElement | null>(null);
 
   // Synchronize initialMode if it changes externally
   useEffect(() => {
@@ -182,13 +185,51 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
     }
   };
 
-  // Google Email Submit
-  const handleCustomGoogleSubmit = (e: React.FormEvent) => {
+  // Google ID Token OAuth Submit
+  const handleGoogleCredential = useCallback(
+    async (idToken: string) => {
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        await loginWithGoogle('', undefined, undefined, {
+          idToken,
+          mode: mode === 'register' ? 'REGISTER' : 'LOGIN'
+        });
+        goToProfile('orders');
+      } catch (err: any) {
+        setErrorMessage(err?.message || t('googleAuth.tokenError'));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [loginWithGoogle, mode, goToProfile, t]
+  );
+
+  // Google Email Submit (Register or Login)
+  const handleCustomGoogleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (customEmail.trim() && customEmail.includes('@')) {
-      loginWithGoogle(customEmail.trim());
+    const trimmedEmail = customEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setErrorMessage(t('googleAuth.emailInvalid'));
+      return;
+    }
+    if (mode === 'register' && !googleName.trim()) {
+      setErrorMessage('Vui lòng nhập Họ và tên để tạo tài khoản mới');
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      await loginWithGoogle(trimmedEmail, googleName.trim() || undefined, undefined, {
+        mode: mode === 'register' ? 'REGISTER' : 'LOGIN'
+      });
       setCustomEmail('');
-      goToHome();
+      setGoogleName('');
+      goToProfile('orders');
+    } catch (err: any) {
+      setErrorMessage(err?.message || t('portalAuth.authErrorFallback'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -529,6 +570,26 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
                           </>
                         )}
                       </button>
+
+                      {/* Quick Google Continue Divider inside Phone tab */}
+                      <div className="pt-2 space-y-3">
+                        <div className="relative flex items-center">
+                          <div className="flex-grow border-t border-stone-200" />
+                          <span className="shrink-0 mx-3 text-stone-400 text-[11px] uppercase font-bold tracking-wider">
+                            {t('googleAuth.orDivider')}
+                          </span>
+                          <div className="flex-grow border-t border-stone-200" />
+                        </div>
+                        <GoogleSignInButton
+                          mode={mode}
+                          onCredential={handleGoogleCredential}
+                          onError={(msg) => setErrorMessage(msg)}
+                          onFallbackClick={() => {
+                            setMethod('google');
+                            setErrorMessage(null);
+                          }}
+                        />
+                      </div>
                     </form>
                   )}
 
@@ -660,22 +721,130 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
               {method === 'google' && (
                 <div className="space-y-4 animate-in fade-in duration-200">
                   <p className="text-xs text-stone-500 text-center">
-                    Đăng nhập nhanh 1 chạm bằng tài khoản Google liên kết.
+                    {mode === 'register'
+                      ? t('googleAuth.registerWithGoogleBtn')
+                      : t('googleAuth.loginWithGoogleBtn')}
                   </p>
+
+                  {/* Error Alert for Google tab */}
+                  {errorMessage && (
+                    <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-2xl flex flex-col gap-2.5 animate-in fade-in">
+                      <div className="flex items-start gap-2.5">
+                        <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                        <span className="leading-snug font-medium">{errorMessage}</span>
+                      </div>
+                      {errorMessage.includes('Đăng nhập') && mode === 'register' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode('login');
+                            setErrorMessage(null);
+                          }}
+                          className="cursor-pointer self-start text-[11px] font-bold text-[#D9383A] bg-white border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition shadow-2xs"
+                        >
+                          👉 {t('googleAuth.switchToLogin')}
+                        </button>
+                      )}
+                      {errorMessage.includes('Đăng ký') && mode === 'login' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMode('register');
+                            setErrorMessage(null);
+                          }}
+                          className="cursor-pointer self-start text-[11px] font-bold text-[#D9383A] bg-white border border-red-200 hover:bg-red-50 px-3 py-1.5 rounded-xl transition shadow-2xs"
+                        >
+                          👉 {t('googleAuth.switchToRegister')}
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Official Google OAuth Button / Fallback */}
+                  <GoogleSignInButton
+                    mode={mode}
+                    onCredential={handleGoogleCredential}
+                    onError={(msg) => setErrorMessage(msg)}
+                    onFallbackClick={() => googleEmailInputRef.current?.focus()}
+                  />
+
+                  {/* Custom Google Email Form */}
+                  <form onSubmit={handleCustomGoogleSubmit} className="space-y-3 pt-1">
+                    {mode === 'register' && (
+                      <div className="space-y-1">
+                        <label className="text-xs font-bold text-stone-700 block">
+                          {t('googleAuth.nameLabel')} <span className="text-red-500">*</span>
+                        </label>
+                        <div className="relative">
+                          <UserIcon className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                          <input
+                            type="text"
+                            required
+                            value={googleName}
+                            onChange={(e) => {
+                              setGoogleName(e.target.value);
+                              setErrorMessage(null);
+                            }}
+                            placeholder={t('googleAuth.namePlaceholder')}
+                            className="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold focus:border-[#D9383A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="text-xs font-bold text-stone-700 block">
+                        {t('googleAuth.emailLabel')} <span className="text-red-500">*</span>
+                      </label>
+                      <div className="flex gap-2">
+                        <input
+                          ref={googleEmailInputRef}
+                          type="email"
+                          required
+                          value={customEmail}
+                          onChange={(e) => {
+                            setCustomEmail(e.target.value);
+                            setErrorMessage(null);
+                          }}
+                          placeholder="ten.ban@gmail.com"
+                          className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold focus:border-[#D9383A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isLoading}
+                          className="cursor-pointer bg-[#D9383A] hover:bg-[#c42f31] disabled:bg-stone-300 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs transition shadow-sm active:scale-95 shrink-0"
+                        >
+                          {mode === 'register' ? 'Đăng Ký' : 'Đăng Nhập'}
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+
+                  <div className="relative flex py-1 items-center">
+                    <div className="flex-grow border-t border-stone-200" />
+                    <span className="shrink-0 mx-3 text-stone-400 text-[11px] uppercase font-bold tracking-wider">
+                      Chọn tài khoản mẫu (1 chạm)
+                    </span>
+                    <div className="flex-grow border-t border-stone-200" />
+                  </div>
 
                   {/* Quick Demo Google Accounts */}
                   <div className="space-y-2">
-                    <label className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block">
-                      Chọn tài khoản mẫu (1 chạm)
-                    </label>
-
                     {INITIAL_USERS.map((user) => (
                       <button
                         key={user.id}
                         type="button"
-                        onClick={() => {
-                          loginWithGoogle(user.email, user.name, user.avatarUrl);
-                          goToHome();
+                        disabled={isLoading}
+                        onClick={async () => {
+                          setErrorMessage(null);
+                          try {
+                            await loginWithGoogle(user.email, user.name, user.avatarUrl, {
+                              mode: 'GENERAL'
+                            });
+                            goToHome();
+                          } catch (err: any) {
+                            setErrorMessage(err?.message || t('portalAuth.authErrorFallback'));
+                          }
                         }}
                         className="cursor-pointer w-full p-3 rounded-2xl border border-stone-200/80 hover:border-[#D9383A]/50 bg-stone-50/70 hover:bg-red-50/30 transition flex items-center justify-between group text-left active:scale-[0.99]"
                       >
@@ -700,34 +869,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = 'login' }) => 
                       </button>
                     ))}
                   </div>
-
-                  <div className="relative flex py-1 items-center">
-                    <div className="flex-grow border-t border-stone-200" />
-                    <span className="shrink-0 mx-3 text-stone-400 text-[11px] uppercase font-bold tracking-wider">
-                      Hoặc nhập email Google
-                    </span>
-                    <div className="flex-grow border-t border-stone-200" />
-                  </div>
-
-                  {/* Custom Google Email Form */}
-                  <form onSubmit={handleCustomGoogleSubmit} className="space-y-2">
-                    <div className="flex gap-2">
-                      <input
-                        type="email"
-                        required
-                        value={customEmail}
-                        onChange={(e) => setCustomEmail(e.target.value)}
-                        placeholder="ten.ban@gmail.com"
-                        className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:border-[#D9383A] focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
-                      />
-                      <button
-                        type="submit"
-                        className="cursor-pointer bg-[#D9383A] hover:bg-[#c42f31] text-white px-5 py-2.5 rounded-xl font-extrabold text-xs transition shadow-sm active:scale-95"
-                      >
-                        {mode === 'register' ? 'Đăng Ký' : 'Đăng Nhập'}
-                      </button>
-                    </div>
-                  </form>
                 </div>
               )}
             </div>

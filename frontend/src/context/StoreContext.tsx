@@ -45,7 +45,12 @@ interface StoreContextType {
   toggleMock: (enabled?: boolean) => void;
   // User & Auth
   currentUser: User | null;
-  loginWithGoogle: (email: string, name?: string, avatarUrl?: string) => void;
+  loginWithGoogle: (
+    email: string,
+    name?: string,
+    avatarUrl?: string,
+    options?: { googleId?: string; idToken?: string; mode?: 'LOGIN' | 'REGISTER' | 'GENERAL' }
+  ) => Promise<User>;
   loginStaff: (email: string, password: string, requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT') => Promise<User>;
   sendPhoneOtp: (phone: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; cooldownSeconds: number; debugOtp?: string; message: string }>;
   loginWithPhoneOtp: (phone: string, otp: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; message?: string }>;
@@ -638,15 +643,29 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   // Google / Staff Login / Logout
-  const loginWithGoogle = async (email: string, name?: string, avatarUrl?: string) => {
+  const loginWithGoogle = async (
+    email: string,
+    name?: string,
+    avatarUrl?: string,
+    options?: { googleId?: string; idToken?: string; mode?: 'LOGIN' | 'REGISTER' | 'GENERAL' }
+  ): Promise<User> => {
     try {
-      const user = await userService.loginWithGoogle(email, name, avatarUrl);
+      const user = await userService.loginWithGoogle(
+        email,
+        name,
+        avatarUrl,
+        options?.googleId,
+        options?.idToken,
+        options?.mode
+      );
       setCurrentUser(user);
       setIsAuthModalOpen(false);
       showNotification(t('auth.loginSuccess'), 'success');
+      return user;
     } catch (err: any) {
       console.warn('Google login rejected or error:', err);
       showNotification(err?.message || 'Đăng nhập Google thất bại', 'error');
+      throw err;
     }
   };
 

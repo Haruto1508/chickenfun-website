@@ -75,4 +75,25 @@ public class UserController {
             @RequestBody UserResponseDto updateRequest) {
         return ResponseEntity.ok(ApiResponse.ok(userService.updateProfile(publicId, updateRequest), "Cập nhật thông tin thành công"));
     }
+
+    @GetMapping("/admin/staff")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<UserResponseDto>>> listStaffAccounts() {
+        return ResponseEntity.ok(ApiResponse.ok(userService.listStaffAccounts(), "Lấy danh sách tài khoản phân hệ thành công"));
+    }
+
+    @PostMapping("/admin/staff")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<UserResponseDto>> createStaffAccount(
+            @Valid @RequestBody CreateStaffAccountRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.createStaffAccount(request), "Tạo tài khoản và cấp quyền thành công"));
+    }
+
+    @PatchMapping("/admin/staff/{publicId}/role")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<UserResponseDto>> updateStaffRole(
+            @PathVariable String publicId,
+            @Valid @RequestBody UpdateStaffRoleRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.updateStaffRole(publicId, request), "Cập nhật quyền phân hệ thành công"));
+    }
 }

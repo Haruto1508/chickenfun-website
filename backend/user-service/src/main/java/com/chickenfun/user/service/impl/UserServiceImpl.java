@@ -5,6 +5,7 @@ import com.chickenfun.user.entity.User;
 import com.chickenfun.user.exception.AppException;
 import com.chickenfun.user.exception.ErrorCode;
 import com.chickenfun.user.repository.UserRepository;
+import com.chickenfun.user.service.GoogleTokenVerifierService;
 import com.chickenfun.user.service.OtpService;
 import com.chickenfun.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final OtpService otpService;
     private final PasswordEncoder passwordEncoder;
+    private final GoogleTokenVerifierService googleTokenVerifierService;
 
     @Override
     public SendOtpResponseDto sendOtp(SendOtpRequestDto request) {
@@ -110,12 +112,48 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public UserResponseDto loginWithGoogle(GoogleAuthRequestDto request) {
-        if (request.getEmail() == null || request.getEmail().trim().isBlank()) {
+        String email = request.getEmail() != null ? request.getEmail().trim().toLowerCase() : "";
+        String name = request.getName();
+        String avatarUrl = request.getAvatarUrl();
+        String googleId = request.getGoogleId();
+        boolean hasVerifiedToken = request.getIdToken() != null && !request.getIdToken().isBlank();
+
+        if (hasVerifiedToken) {
+            GoogleTokenVerifierService.GoogleTokenPayload verified =
+                    googleTokenVerifierService.verifyIdToken(request.getIdToken());
+            email = verified.getEmail();
+            if (verified.getName() != null && !verified.getName().isBlank()) {
+                name = verified.getName();
+            }
+            if (verified.getAvatarUrl() != null && !verified.getAvatarUrl().isBlank()) {
+                avatarUrl = verified.getAvatarUrl();
+            }
+            if (verified.getGoogleId() != null && !verified.getGoogleId().isBlank()) {
+                googleId = verified.getGoogleId();
+            }
+        }
+
+        if (email.isBlank()) {
             throw new AppException(ErrorCode.USER_EMAIL_REQUIRED);
         }
 
-        String email = request.getEmail().trim().toLowerCase();
         Optional<User> existing = userRepository.findByEmailIgnoreCase(email);
+        String mode = request.getMode() != null ? request.getMode().trim().toUpperCase() : "GENERAL";
+
+        if ("REGISTER".equals(mode) && existing.isPresent()) {
+            User existingUser = existing.get();
+            if (existingUser.getRole() != null && !"CUSTOMER".equalsIgnoreCase(existingUser.getRole().trim())) {
+                throw new AppException(
+                        ErrorCode.ROLE_ACCESS_DENIED,
+                        "Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng"
+                );
+            }
+            throw new AppException(ErrorCode.GOOGLE_EMAIL_ALREADY_REGISTERED);
+        }
+
+        if ("LOGIN".equals(mode) && existing.isEmpty() && !hasVerifiedToken) {
+            throw new AppException(ErrorCode.GOOGLE_ACCOUNT_NOT_REGISTERED);
+        }
 
         User user;
         if (existing.isPresent()) {
@@ -126,27 +164,32 @@ public class UserServiceImpl implements UserService {
                         "Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng"
                 );
             }
-            if (request.getName() != null && !request.getName().isBlank()) {
-                user.setName(request.getName());
+            if (name != null && !name.isBlank()) {
+                user.setName(name.trim());
             }
-            if (request.getAvatarUrl() != null && !request.getAvatarUrl().isBlank()) {
-                user.setAvatarUrl(request.getAvatarUrl());
+            if (avatarUrl != null && !avatarUrl.isBlank()) {
+                user.setAvatarUrl(avatarUrl.trim());
             }
-            if (request.getGoogleId() != null) {
-                user.setGoogleId(request.getGoogleId());
+            if (googleId != null && !googleId.isBlank()) {
+                user.setGoogleId(googleId.trim());
             }
             user = userRepository.save(user);
         } else {
             String usernamePart = email.split("@")[0].replaceAll("[^a-zA-Z0-9]", "");
+            if (usernamePart.isBlank()) {
+                usernamePart = "googleuser";
+            }
             String suffix = UUID.randomUUID().toString().substring(0, 4);
             String publicId = "usr_" + usernamePart + "_" + suffix;
 
             user = User.builder()
                     .publicId(publicId)
                     .email(email)
-                    .name(request.getName() != null && !request.getName().isBlank() ? request.getName() : usernamePart)
-                    .avatarUrl(request.getAvatarUrl() != null ? request.getAvatarUrl() : "https://api.dicebear.com/7.x/bottts/svg?seed=" + usernamePart)
-                    .googleId(request.getGoogleId())
+                    .name(name != null && !name.isBlank() ? name.trim() : usernamePart)
+                    .avatarUrl(avatarUrl != null && !avatarUrl.isBlank()
+                            ? avatarUrl.trim()
+                            : "https://api.dicebear.com/7.x/bottts/svg?seed=" + usernamePart)
+                    .googleId(googleId != null && !googleId.isBlank() ? googleId.trim() : "google_" + UUID.randomUUID().toString().substring(0, 8))
                     .points(5000) // Welcome bonus 5,000 pts = 5,000 VND
                     .role("CUSTOMER")
                     .createdAt(OffsetDateTime.now())
@@ -255,10 +298,77 @@ public class UserServiceImpl implements UserService {
         return mapToDto(userRepository.save(user));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<UserResponseDto> listStaffAccounts() {
+        return userRepository.findAll().stream()
+                .filter(u -> u.getRole() != null && !"CUSTOMER".equalsIgnoreCase(u.getRole().trim()))
+                .sorted((a, b) -> {
+                    OffsetDateTime ta = a.getCreatedAt();
+                    OffsetDateTime tb = b.getCreatedAt();
+                    if (ta == null && tb == null) return 0;
+                    if (ta == null) return 1;
+                    if (tb == null) return -1;
+                    return tb.compareTo(ta);
+                })
+                .map(this::mapToDto)
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public UserResponseDto createStaffAccount(CreateStaffAccountRequestDto request) {
+        String email = request.getEmail().trim().toLowerCase();
+        if (userRepository.findByEmailIgnoreCase(email).isPresent()) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);
+        }
+
+        String staffRole = normalizeAndValidateStaffRole(request.getRole());
+        String cleanPrefix = staffRole.toLowerCase();
+        String suffix = UUID.randomUUID().toString().substring(0, 6);
+        String publicId = "usr_" + cleanPrefix + "_" + suffix;
+        String cleanName = request.getName().trim();
+
+        User staff = User.builder()
+                .publicId(publicId)
+                .email(email)
+                .name(cleanName)
+                .phone(request.getPhone() != null && !request.getPhone().isBlank() ? request.getPhone().trim() : null)
+                .address(request.getAddress() != null && !request.getAddress().isBlank() ? request.getAddress().trim() : null)
+                .avatarUrl("https://api.dicebear.com/7.x/bottts/svg?seed=" + email.split("@")[0])
+                .points(0)
+                .role(staffRole)
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .createdAt(OffsetDateTime.now())
+                .build();
+
+        return mapToDto(userRepository.save(staff));
+    }
+
+    @Override
+    public UserResponseDto updateStaffRole(String publicId, UpdateStaffRoleRequestDto request) {
+        User user = userRepository.findByPublicId(publicId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND, "Không tìm thấy người dùng với mã " + publicId));
+        String staffRole = normalizeAndValidateStaffRole(request.getRole());
+        user.setRole(staffRole);
+        return mapToDto(userRepository.save(user));
+    }
+
+    private String normalizeAndValidateStaffRole(String rawRole) {
+        if (rawRole == null || rawRole.isBlank()) {
+            throw new AppException(ErrorCode.INVALID_STAFF_ROLE);
+        }
+        String normalized = rawRole.trim().toUpperCase();
+        if (!"SELLER".equals(normalized) && !"ACCOUNTANT".equals(normalized) && !"ADMIN".equals(normalized)) {
+            throw new AppException(ErrorCode.INVALID_STAFF_ROLE);
+        }
+        return normalized;
+    }
+
     private UserResponseDto mapToDto(User u) {
         return UserResponseDto.builder()
                 .id(u.getId())
                 .publicId(u.getPublicId())
+                .googleId(u.getGoogleId())
                 .email(u.getEmail())
                 .name(u.getName())
                 .avatarUrl(u.getAvatarUrl())

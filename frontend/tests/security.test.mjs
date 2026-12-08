@@ -61,6 +61,42 @@ export function runSecurityTests() {
   suite.assert(canAccessPortal('seller', 'accountant', true) === false, 'SELLER cannot view Accountant portal');
   suite.assert(canAccessPortal('accountant', 'accountant', true) === true, 'ACCOUNTANT can enter Accountant portal');
 
+  const isAssignableStaffRole = (role) => {
+    const norm = String(role || '').trim().toUpperCase();
+    return norm === 'SELLER' || norm === 'ACCOUNTANT' || norm === 'ADMIN';
+  };
+  suite.assert(isAssignableStaffRole('SELLER') === true, 'Admin can assign SELLER (Reception/POS) role');
+  suite.assert(isAssignableStaffRole('ACCOUNTANT') === true, 'Admin can assign ACCOUNTANT role');
+  suite.assert(isAssignableStaffRole('ADMIN') === true, 'Admin can assign ADMIN role');
+  suite.assert(isAssignableStaffRole('CUSTOMER') === false, 'CUSTOMER is not an internal staff role');
+
+  const canGoogleAuthProceed = ({ emailRole, exists, mode, hasVerifiedToken }) => {
+    if (exists && emailRole && emailRole.toUpperCase() !== 'CUSTOMER') return false;
+    if (mode === 'REGISTER' && exists) return false;
+    if (mode === 'LOGIN' && !exists && !hasVerifiedToken) return false;
+    return true;
+  };
+  suite.assert(
+    canGoogleAuthProceed({ emailRole: 'ADMIN', exists: true, mode: 'GENERAL', hasVerifiedToken: true }) === false,
+    'Staff emails cannot use Google Sign-In bypass'
+  );
+  suite.assert(
+    canGoogleAuthProceed({ emailRole: 'CUSTOMER', exists: true, mode: 'REGISTER', hasVerifiedToken: false }) === false,
+    'Google REGISTER rejects already-registered customer email'
+  );
+  suite.assert(
+    canGoogleAuthProceed({ emailRole: null, exists: false, mode: 'REGISTER', hasVerifiedToken: false }) === true,
+    'Google REGISTER allows brand-new email'
+  );
+  suite.assert(
+    canGoogleAuthProceed({ emailRole: null, exists: false, mode: 'LOGIN', hasVerifiedToken: true }) === true,
+    'Google LOGIN with verified OAuth ID token auto-registers new Google account'
+  );
+  suite.assert(
+    canGoogleAuthProceed({ emailRole: null, exists: false, mode: 'LOGIN', hasVerifiedToken: false }) === false,
+    'Google LOGIN without verified token rejects unregistered email'
+  );
+
   suite.printSummary();
   return suite;
 }

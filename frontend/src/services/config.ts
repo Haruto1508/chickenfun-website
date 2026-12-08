@@ -6,6 +6,7 @@ import { resolveHeaderRoleFromUser } from '../utils/rbac';
 
 export const VITE_USE_MOCK_ENV: string = import.meta.env.VITE_USE_MOCK;
 export const API_BASE_URL: string = import.meta.env.VITE_API_URL;
+export const GOOGLE_CLIENT_ID: string = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 /**
  * Determines whether mock data mode is active.

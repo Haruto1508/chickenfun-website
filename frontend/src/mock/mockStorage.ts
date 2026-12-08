@@ -31,6 +31,7 @@ const STORAGE_KEYS = {
   VOUCHERS: 'chickenfun_mock_vouchers',
   ADDRESSES: 'chickenfun_mock_addresses',
   EXPENSES: 'chickenfun_mock_expenses',
+  STAFF_ACCOUNTS: 'chickenfun_mock_staff_accounts',
   LOGGED_OUT: 'chickenfun_logged_out'
 };
 
@@ -147,24 +148,40 @@ export const MockStorage = {
     }
   },
 
-  loginWithGoogle(email: string, name?: string, avatarUrl?: string): User {
-    const isStaffEmail = MOCK_STAFF_ACCOUNTS.some(
-      (s) => s.user.email.toLowerCase() === email.trim().toLowerCase()
+  loginWithGoogle(
+    email: string,
+    name?: string,
+    avatarUrl?: string,
+    googleId?: string,
+    mode?: 'LOGIN' | 'REGISTER' | 'GENERAL'
+  ): User {
+    const cleanEmail = email.trim().toLowerCase();
+    const isStaffEmail = this.getStaffCredentials().some(
+      (s) => s.user.email.toLowerCase() === cleanEmail
     );
     if (isStaffEmail) {
       throw new Error('Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng');
     }
     const users = this.getUsers();
-    let found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
+    let found = users.find((u) => u.email.toLowerCase() === cleanEmail);
+    const upperMode = (mode || 'GENERAL').toUpperCase();
+
+    if (upperMode === 'REGISTER' && found) {
+      throw new Error('Email Google này đã được đăng ký tài khoản trước đó. Vui lòng chuyển sang tab Đăng nhập.');
+    }
+    if (upperMode === 'LOGIN' && !found && !googleId) {
+      throw new Error('Email Google này chưa được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng ký mới.');
+    }
+
     if (!found) {
       const newId = users.length + 1;
-      const cleanName = name || email.split('@')[0];
+      const cleanName = name?.trim() || cleanEmail.split('@')[0];
       const randomSuffix = Math.random().toString(36).substring(2, 6);
       found = {
         id: newId,
-        publicId: `usr_${email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '')}_${randomSuffix}`,
-        googleId: `google_${Date.now()}`,
-        email,
+        publicId: `usr_${cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9]/g, '')}_${randomSuffix}`,
+        googleId: googleId || `google_${Date.now()}`,
+        email: cleanEmail,
         name: cleanName,
         avatarUrl:
           avatarUrl ||
@@ -174,6 +191,11 @@ export const MockStorage = {
         createdAt: new Date().toISOString()
       };
       users.push(found);
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    } else if (name?.trim() || avatarUrl?.trim() || googleId?.trim()) {
+      if (name?.trim()) found.name = name.trim();
+      if (avatarUrl?.trim()) found.avatarUrl = avatarUrl.trim();
+      if (googleId?.trim()) found.googleId = googleId.trim();
       localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     }
     this.setCurrentUser(found);
@@ -187,7 +209,7 @@ export const MockStorage = {
 
   loginStaff(email: string, password: string, requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT'): User {
     const cleanEmail = email.trim().toLowerCase();
-    const matched = MOCK_STAFF_ACCOUNTS.find((s) => s.user.email.toLowerCase() === cleanEmail);
+    const matched = this.getStaffCredentials().find((s) => s.user.email.toLowerCase() === cleanEmail);
     if (!matched || matched.password !== password) {
       throw new Error('Email hoặc mật khẩu không chính xác');
     }
@@ -198,6 +220,75 @@ export const MockStorage = {
     const authenticatedUser: User = { ...matched.user };
     this.setCurrentUser(authenticatedUser);
     return authenticatedUser;
+  },
+
+  getStaffCredentials(): MockStaffCredential[] {
+    const raw = localStorage.getItem(STORAGE_KEYS.STAFF_ACCOUNTS);
+    if (!raw) {
+      localStorage.setItem(STORAGE_KEYS.STAFF_ACCOUNTS, JSON.stringify(MOCK_STAFF_ACCOUNTS));
+      return [...MOCK_STAFF_ACCOUNTS];
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : [...MOCK_STAFF_ACCOUNTS];
+    } catch {
+      return [...MOCK_STAFF_ACCOUNTS];
+    }
+  },
+
+  getStaffAccounts(): User[] {
+    return this.getStaffCredentials().map((c) => ({ ...c.user }));
+  },
+
+  createStaffAccount(payload: {
+    email: string;
+    name: string;
+    password: string;
+    phone?: string;
+    address?: string;
+    role: 'SELLER' | 'ACCOUNTANT' | 'ADMIN';
+  }): User {
+    const cleanEmail = payload.email.trim().toLowerCase();
+    const creds = this.getStaffCredentials();
+    if (creds.some((c) => c.user.email.toLowerCase() === cleanEmail)) {
+      throw new Error('Email này đã được sử dụng trên hệ thống');
+    }
+    const normRole = payload.role.trim().toLowerCase() as 'seller' | 'accountant' | 'admin';
+    if (normRole !== 'seller' && normRole !== 'accountant' && normRole !== 'admin') {
+      throw new Error('Quyền phân hệ không hợp lệ');
+    }
+    const randomSuffix = Math.random().toString(36).substring(2, 8);
+    const newUser: User = {
+      id: 9000 + creds.length + 1,
+      publicId: `usr_${normRole}_${randomSuffix}`,
+      googleId: `staff_${Date.now()}`,
+      email: cleanEmail,
+      name: payload.name.trim(),
+      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(cleanEmail.split('@')[0])}`,
+      points: 0,
+      phone: payload.phone?.trim() || undefined,
+      address: payload.address?.trim() || undefined,
+      role: normRole,
+      createdAt: new Date().toISOString()
+    };
+    const nextCreds = [{ user: newUser, password: payload.password }, ...creds];
+    localStorage.setItem(STORAGE_KEYS.STAFF_ACCOUNTS, JSON.stringify(nextCreds));
+    return newUser;
+  },
+
+  updateStaffRole(publicId: string, role: 'SELLER' | 'ACCOUNTANT' | 'ADMIN'): User {
+    const creds = this.getStaffCredentials();
+    const idx = creds.findIndex((c) => c.user.publicId === publicId);
+    if (idx === -1) {
+      throw new Error('Không tìm thấy tài khoản nhân sự');
+    }
+    const normRole = role.trim().toLowerCase() as 'seller' | 'accountant' | 'admin';
+    creds[idx] = {
+      ...creds[idx],
+      user: { ...creds[idx].user, role: normRole }
+    };
+    localStorage.setItem(STORAGE_KEYS.STAFF_ACCOUNTS, JSON.stringify(creds));
+    return { ...creds[idx].user };
   },
 
   // Phone OTP Authentication with Anti-Spam (60s cooldown, 5 attempts max, 5 min expiry)

@@ -17,7 +17,8 @@ import {
   ShieldCheck,
   UploadCloud,
   Image,
-  Loader2
+  Loader2,
+  Users
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { Order, OrderStatus, Product } from '../../types';
@@ -25,6 +26,7 @@ import { ConfirmModal } from '../common/ConfirmModal';
 import { MockStorage } from '../../mock/mockStorage';
 import { CurrencyInput } from '../common/CurrencyInput';
 import { Pagination } from '../common/Pagination';
+import { AdminStaffTab } from './AdminStaffTab';
 
 export const AdminDashboard: React.FC = () => {
   const { t } = useTranslation();
@@ -43,7 +45,7 @@ export const AdminDashboard: React.FC = () => {
     formatCurrency
   } = useStore();
 
-  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'categories' | 'vouchers' | 'settings'>('orders');
+  const [activeTab, setActiveTab] = useState<'orders' | 'products' | 'categories' | 'vouchers' | 'staff' | 'settings'>('orders');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -201,6 +203,7 @@ export const AdminDashboard: React.FC = () => {
           { id: 'products', label: t('admin.tabProducts'), icon: Utensils },
           { id: 'categories', label: t('admin.tabCategories'), icon: Layers },
           { id: 'vouchers', label: t('admin.tabVouchers'), icon: Ticket },
+          { id: 'staff', label: t('admin.tabStaff'), icon: Users },
           { id: 'settings', label: t('admin.tabSettings'), icon: Settings }
         ].map((tab) => {
           const Icon = tab.icon;
@@ -740,6 +743,9 @@ export const AdminDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* TAB 5: STAFF ACCOUNTS & ROLE MANAGEMENT */}
+      {activeTab === 'staff' && <AdminStaffTab />}
 
       {/* Edit Product Modal */}
       {editingProduct && (

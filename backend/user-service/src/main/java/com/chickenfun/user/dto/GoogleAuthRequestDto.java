@@ -1,7 +1,6 @@
 package com.chickenfun.user.dto;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 @Getter
@@ -10,11 +9,12 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class GoogleAuthRequestDto {
-    @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
     private String email;
 
     private String name;
     private String avatarUrl;
     private String googleId;
+    private String idToken;
+    private String mode; // LOGIN | REGISTER | GENERAL
 }

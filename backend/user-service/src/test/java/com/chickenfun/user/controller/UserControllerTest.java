@@ -1,6 +1,7 @@
 package com.chickenfun.user.controller;
 
 import com.chickenfun.common.dto.ApiResponse;
+import com.chickenfun.user.dto.CreateStaffAccountRequestDto;
 import com.chickenfun.user.dto.SendOtpRequestDto;
 import com.chickenfun.user.dto.SendOtpResponseDto;
 import com.chickenfun.user.dto.StaffLoginRequestDto;
@@ -107,5 +108,30 @@ class UserControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("ADMIN", response.getBody().getData().getRole());
         verify(userService, times(1)).loginWithPassword(req);
+    }
+
+    @Test
+    @DisplayName("4. POST /api/v1/users/admin/staff tạo tài khoản cấp quyền nhân viên/kế toán")
+    void testCreateStaffAccount() {
+        CreateStaffAccountRequestDto req = CreateStaffAccountRequestDto.builder()
+                .email("ketoan2@chickenfun.vn")
+                .name("Kế Toán 2")
+                .password("Acc@12345")
+                .role("ACCOUNTANT")
+                .build();
+        UserResponseDto created = UserResponseDto.builder()
+                .id(5L)
+                .publicId("usr_accountant_02")
+                .email("ketoan2@chickenfun.vn")
+                .role("ACCOUNTANT")
+                .build();
+        when(userService.createStaffAccount(req)).thenReturn(created);
+
+        ResponseEntity<ApiResponse<UserResponseDto>> response = userController.createStaffAccount(req);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("ACCOUNTANT", response.getBody().getData().getRole());
+        verify(userService, times(1)).createStaffAccount(req);
     }
 }

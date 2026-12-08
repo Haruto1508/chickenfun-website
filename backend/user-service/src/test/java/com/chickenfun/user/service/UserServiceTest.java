@@ -1,8 +1,10 @@
 package com.chickenfun.user.service;
 
+import com.chickenfun.user.dto.CreateStaffAccountRequestDto;
 import com.chickenfun.user.dto.GoogleAuthRequestDto;
 import com.chickenfun.user.dto.StaffLoginRequestDto;
 import com.chickenfun.user.dto.UpdatePointsRequestDto;
+import com.chickenfun.user.dto.UpdateStaffRoleRequestDto;
 import com.chickenfun.user.dto.UserResponseDto;
 import com.chickenfun.user.dto.VerifyOtpRequestDto;
 import com.chickenfun.user.entity.User;
@@ -50,6 +52,9 @@ class UserServiceTest {
     // @Mock: Giả lập OtpService (gửi và kiểm tra mã OTP SMS)
     @Mock
     private OtpService otpService;
+
+    @Mock
+    private GoogleTokenVerifierService googleTokenVerifierService;
 
     @Spy
     private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
@@ -322,5 +327,126 @@ class UserServiceTest {
 
         AppException ex = assertThrows(AppException.class, () -> userService.loginWithGoogle(req));
         assertEquals(ErrorCode.ROLE_ACCESS_DENIED, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("12. Admin tạo tài khoản phân hệ cho Nhân viên / Kế toán thành công")
+    void testCreateStaffAccount_Success() {
+        CreateStaffAccountRequestDto req = CreateStaffAccountRequestDto.builder()
+                .email("letan.new@chickenfun.vn")
+                .name("Trần Lễ Tân")
+                .password("Staff@123")
+                .phone("0901112223")
+                .role("seller")
+                .build();
+
+        when(userRepository.findByEmailIgnoreCase("letan.new@chickenfun.vn")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        UserResponseDto created = userService.createStaffAccount(req);
+        assertEquals("letan.new@chickenfun.vn", created.getEmail());
+        assertEquals("SELLER", created.getRole());
+        assertEquals("Trần Lễ Tân", created.getName());
+        assertTrue(created.getPublicId().startsWith("usr_seller_"));
+    }
+
+    @Test
+    @DisplayName("13. Tạo tài khoản thất bại khi email trùng hoặc role không hợp lệ")
+    void testCreateStaffAccount_DuplicateOrInvalidRole() {
+        CreateStaffAccountRequestDto dupReq = CreateStaffAccountRequestDto.builder()
+                .email("admin@chickenfun.vn")
+                .name("Duplicate")
+                .password("Secret@123")
+                .role("ACCOUNTANT")
+                .build();
+        when(userRepository.findByEmailIgnoreCase("admin@chickenfun.vn")).thenReturn(Optional.of(existingUser));
+
+        AppException dupEx = assertThrows(AppException.class, () -> userService.createStaffAccount(dupReq));
+        assertEquals(ErrorCode.EMAIL_ALREADY_EXISTS, dupEx.getErrorCode());
+
+        CreateStaffAccountRequestDto badRoleReq = CreateStaffAccountRequestDto.builder()
+                .email("someone@chickenfun.vn")
+                .name("Someone")
+                .password("Secret@123")
+                .role("CUSTOMER")
+                .build();
+        when(userRepository.findByEmailIgnoreCase("someone@chickenfun.vn")).thenReturn(Optional.empty());
+
+        AppException roleEx = assertThrows(AppException.class, () -> userService.createStaffAccount(badRoleReq));
+        assertEquals(ErrorCode.INVALID_STAFF_ROLE, roleEx.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("14. Admin cập nhật quyền phân hệ cho tài khoản nhân sự")
+    void testUpdateStaffRole_Success() {
+        User staff = User.builder()
+                .id(10L)
+                .publicId("usr_seller_abc")
+                .email("staff@chickenfun.vn")
+                .role("SELLER")
+                .build();
+        when(userRepository.findByPublicId("usr_seller_abc")).thenReturn(Optional.of(staff));
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        UserResponseDto updated = userService.updateStaffRole(
+                "usr_seller_abc",
+                UpdateStaffRoleRequestDto.builder().role("ACCOUNTANT").build()
+        );
+        assertEquals("ACCOUNTANT", updated.getRole());
+    }
+
+    @Test
+    @DisplayName("15. Đăng ký Google qua ID Token hợp lệ -> Tạo tài khoản mới với 5.000 điểm thưởng")
+    void testLoginWithGoogle_IdTokenRegisterSuccess() {
+        when(googleTokenVerifierService.verifyIdToken("valid-google-jwt")).thenReturn(
+                GoogleTokenVerifierService.GoogleTokenPayload.builder()
+                        .email("khach.google@gmail.com")
+                        .name("Khách Google")
+                        .avatarUrl("https://lh3.googleusercontent.com/avatar.png")
+                        .googleId("sub_999888")
+                        .build()
+        );
+        when(userRepository.findByEmailIgnoreCase("khach.google@gmail.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
+
+        GoogleAuthRequestDto req = GoogleAuthRequestDto.builder()
+                .idToken("valid-google-jwt")
+                .mode("REGISTER")
+                .build();
+
+        UserResponseDto res = userService.loginWithGoogle(req);
+        assertEquals("khach.google@gmail.com", res.getEmail());
+        assertEquals("Khách Google", res.getName());
+        assertEquals("CUSTOMER", res.getRole());
+        assertEquals(5000, res.getPoints());
+        assertEquals("sub_999888", res.getGoogleId());
+    }
+
+    @Test
+    @DisplayName("16. Đăng ký Google thất bại khi email đã tồn tại trong mode REGISTER")
+    void testLoginWithGoogle_RegisterDuplicateThrows() {
+        when(userRepository.findByEmailIgnoreCase("nguyen.van.an@gmail.com")).thenReturn(Optional.of(existingUser));
+
+        GoogleAuthRequestDto req = GoogleAuthRequestDto.builder()
+                .email("nguyen.van.an@gmail.com")
+                .mode("REGISTER")
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.loginWithGoogle(req));
+        assertEquals(ErrorCode.GOOGLE_EMAIL_ALREADY_REGISTERED, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("17. Đăng nhập Google bằng email chưa đăng ký (không có idToken) -> Ném lỗi GOOGLE_ACCOUNT_NOT_REGISTERED")
+    void testLoginWithGoogle_LoginNotRegisteredThrows() {
+        when(userRepository.findByEmailIgnoreCase("newbie@gmail.com")).thenReturn(Optional.empty());
+
+        GoogleAuthRequestDto req = GoogleAuthRequestDto.builder()
+                .email("newbie@gmail.com")
+                .mode("LOGIN")
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.loginWithGoogle(req));
+        assertEquals(ErrorCode.GOOGLE_ACCOUNT_NOT_REGISTERED, ex.getErrorCode());
     }
 }

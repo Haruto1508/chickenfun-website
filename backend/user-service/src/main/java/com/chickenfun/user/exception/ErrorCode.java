@@ -14,10 +14,15 @@ public enum ErrorCode {
     // User specific error codes
     USER_NOT_FOUND("USR_404_NOT_FOUND", "error.user.not_found", "Không tìm thấy thông tin người dùng", HttpStatus.NOT_FOUND),
     USER_ALREADY_EXISTS("USR_409_ALREADY_EXISTS", "error.user.already_exists", "Số điện thoại này đã được đăng ký tài khoản. Vui lòng chọn Đăng nhập.", HttpStatus.CONFLICT),
+    EMAIL_ALREADY_EXISTS("USR_409_EMAIL_EXISTS", "error.user.email_exists", "Email này đã được sử dụng trên hệ thống", HttpStatus.CONFLICT),
+    INVALID_STAFF_ROLE("USR_400_INVALID_STAFF_ROLE", "error.user.invalid_staff_role", "Quyền phân hệ không hợp lệ (chỉ hỗ trợ SELLER, ACCOUNTANT, ADMIN)", HttpStatus.BAD_REQUEST),
     USER_NOT_REGISTERED("USR_404_NOT_REGISTERED", "error.user.not_registered", "Số điện thoại này chưa được đăng ký. Vui lòng chuyển sang tab Đăng ký để tạo tài khoản mới.", HttpStatus.NOT_FOUND),
     USER_POINTS_INSUFFICIENT("USR_400_INSUFFICIENT_POINTS", "error.user.insufficient_points", "Số điểm tích lũy không đủ để thực hiện thao tác", HttpStatus.BAD_REQUEST),
     USER_EMAIL_REQUIRED("USR_400_EMAIL_REQUIRED", "error.user.email_required", "Email không được để trống", HttpStatus.BAD_REQUEST),
     INVALID_CREDENTIALS("AUTH_401_INVALID_CREDENTIALS", "error.auth.invalid_credentials", "Email hoặc mật khẩu không chính xác", HttpStatus.UNAUTHORIZED),
+    INVALID_GOOGLE_TOKEN("AUTH_401_INVALID_GOOGLE_TOKEN", "error.auth.invalid_google_token", "Mã xác thực Google không hợp lệ hoặc đã hết hạn", HttpStatus.UNAUTHORIZED),
+    GOOGLE_EMAIL_ALREADY_REGISTERED("USR_409_GOOGLE_EXISTS", "error.user.google_exists", "Email Google này đã được đăng ký tài khoản trước đó. Vui lòng chuyển sang tab Đăng nhập.", HttpStatus.CONFLICT),
+    GOOGLE_ACCOUNT_NOT_REGISTERED("USR_404_GOOGLE_NOT_FOUND", "error.user.google_not_found", "Email Google này chưa được đăng ký tài khoản. Vui lòng chuyển sang tab Đăng ký mới.", HttpStatus.NOT_FOUND),
     ROLE_ACCESS_DENIED("AUTH_403_ROLE_ACCESS_DENIED", "error.auth.role_access_denied", "Tài khoản không có quyền truy cập phân hệ này", HttpStatus.FORBIDDEN),
 
     // OTP & Phone Auth error codes

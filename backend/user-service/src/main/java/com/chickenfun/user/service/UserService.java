@@ -12,4 +12,7 @@ public interface UserService {
     java.util.List<UserResponseDto> searchUsers(String query);
     UserResponseDto updatePoints(String publicId, UpdatePointsRequestDto request);
     UserResponseDto updateProfile(String publicId, UserResponseDto updateRequest);
+    java.util.List<UserResponseDto> listStaffAccounts();
+    UserResponseDto createStaffAccount(CreateStaffAccountRequestDto request);
+    UserResponseDto updateStaffRole(String publicId, UpdateStaffRoleRequestDto request);
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   X,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { INITIAL_USERS } from '../../mock/mockData';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 type AuthTab = 'phone' | 'google';
 type PhoneStep = 'input_phone' | 'verify_otp';
@@ -49,6 +50,8 @@ export const GoogleAuthModal: React.FC = () => {
 
   // Custom Google Email State
   const [customEmail, setCustomEmail] = useState<string>('');
+  const [googleName, setGoogleName] = useState<string>('');
+  const googleEmailInputRef = useRef<HTMLInputElement | null>(null);
 
   // Handle 1s tick countdown for OTP cooldown anti-spam
   useEffect(() => {
@@ -76,6 +79,21 @@ export const GoogleAuthModal: React.FC = () => {
       setDebugOtp(null);
     }
   }, [isAuthModalOpen]);
+
+  const handleGoogleCredential = useCallback(
+    async (idToken: string) => {
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        await loginWithGoogle('', undefined, undefined, { idToken, mode: 'GENERAL' });
+      } catch (err: any) {
+        setErrorMessage(err?.message || t('googleAuth.tokenError'));
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [loginWithGoogle, t]
+  );
 
   if (!isAuthModalOpen) return null;
 
@@ -163,11 +181,25 @@ export const GoogleAuthModal: React.FC = () => {
   };
 
   // Google Email Submit
-  const handleCustomGoogleSubmit = (e: React.FormEvent) => {
+  const handleCustomGoogleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (customEmail.trim() && customEmail.includes('@')) {
-      loginWithGoogle(customEmail.trim());
+    const trimmedEmail = customEmail.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setErrorMessage(t('googleAuth.emailInvalid'));
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      await loginWithGoogle(trimmedEmail, googleName.trim() || undefined, undefined, {
+        mode: 'GENERAL'
+      });
       setCustomEmail('');
+      setGoogleName('');
+    } catch (err: any) {
+      setErrorMessage(err?.message || t('portalAuth.authErrorFallback'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -480,17 +512,77 @@ export const GoogleAuthModal: React.FC = () => {
                 {t('auth.loginSubtitle')}
               </p>
 
+              {errorMessage && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2 animate-in fade-in">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+                  <span className="leading-snug">{errorMessage}</span>
+                </div>
+              )}
+
+              <GoogleSignInButton
+                mode="login"
+                onCredential={handleGoogleCredential}
+                onError={(msg) => setErrorMessage(msg)}
+                onFallbackClick={() => googleEmailInputRef.current?.focus()}
+              />
+
+              {/* Custom Google Email Form */}
+              <form onSubmit={handleCustomGoogleSubmit} className="space-y-2">
+                <input
+                  type="text"
+                  value={googleName}
+                  onChange={(e) => setGoogleName(e.target.value)}
+                  placeholder={t('googleAuth.namePlaceholder')}
+                  className="w-full px-4 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:border-[#D9383A] focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
+                />
+                <div className="flex gap-2">
+                  <input
+                    ref={googleEmailInputRef}
+                    type="email"
+                    required
+                    value={customEmail}
+                    onChange={(e) => {
+                      setCustomEmail(e.target.value);
+                      setErrorMessage(null);
+                    }}
+                    placeholder="your.name@gmail.com"
+                    className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:border-[#D9383A] focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="cursor-pointer bg-[#D9383A] hover:bg-[#c42f31] disabled:bg-stone-300 text-white px-5 py-2.5 rounded-xl font-extrabold text-xs transition shadow-sm active:scale-95"
+                  >
+                    {t('auth.submitLogin')}
+                  </button>
+                </div>
+              </form>
+
+              <div className="relative flex py-1 items-center">
+                <div className="flex-grow border-t border-stone-200" />
+                <span className="shrink-0 mx-3 text-stone-400 text-[11px] uppercase font-bold tracking-wider">
+                  {t('auth.chooseDemoAccount')}
+                </span>
+                <div className="flex-grow border-t border-stone-200" />
+              </div>
+
               {/* Quick Demo Accounts */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-stone-500 uppercase tracking-wider block">
-                  {t('auth.chooseDemoAccount')}
-                </label>
-
                 {INITIAL_USERS.map((user) => (
                   <button
                     key={user.id}
                     type="button"
-                    onClick={() => loginWithGoogle(user.email, user.name, user.avatarUrl)}
+                    disabled={isLoading}
+                    onClick={async () => {
+                      setErrorMessage(null);
+                      try {
+                        await loginWithGoogle(user.email, user.name, user.avatarUrl, {
+                          mode: 'GENERAL'
+                        });
+                      } catch (err: any) {
+                        setErrorMessage(err?.message || t('portalAuth.authErrorFallback'));
+                      }
+                    }}
                     className="cursor-pointer w-full p-3 rounded-2xl border border-stone-200/80 hover:border-[#D9383A]/50 bg-stone-50/70 hover:bg-red-50/30 transition flex items-center justify-between group text-left active:scale-[0.99]"
                   >
                     <div className="flex items-center gap-3">
@@ -514,34 +606,6 @@ export const GoogleAuthModal: React.FC = () => {
                   </button>
                 ))}
               </div>
-
-              <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-stone-200" />
-                <span className="shrink-0 mx-3 text-stone-400 text-[11px] uppercase font-bold tracking-wider">
-                  {t('auth.orGoogleEmail')}
-                </span>
-                <div className="flex-grow border-t border-stone-200" />
-              </div>
-
-              {/* Custom Google Email Form */}
-              <form onSubmit={handleCustomGoogleSubmit} className="space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    type="email"
-                    required
-                    value={customEmail}
-                    onChange={(e) => setCustomEmail(e.target.value)}
-                    placeholder="your.name@gmail.com"
-                    className="flex-1 px-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:border-[#D9383A] focus:outline-none focus:ring-2 focus:ring-[#D9383A]/10 transition"
-                  />
-                  <button
-                    type="submit"
-                    className="cursor-pointer bg-[#D9383A] hover:bg-[#c42f31] text-white px-5 py-2.5 rounded-xl font-extrabold text-xs transition shadow-sm active:scale-95"
-                  >
-                    {t('auth.submitLogin')}
-                  </button>
-                </div>
-              </form>
             </div>
           )}
 
