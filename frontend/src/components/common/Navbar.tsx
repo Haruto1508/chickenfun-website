@@ -11,10 +11,12 @@ import {
   LogOut,
   Utensils,
   User as UserIcon,
-  Check
+  Check,
+  ShieldCheck
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
+import { normalizeRole } from '../../utils/rbac';
 
 export const Navbar: React.FC = () => {
   const { t } = useTranslation();
@@ -122,6 +124,16 @@ export const Navbar: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          {normalizeRole(currentUser?.role) === 'ADMIN' && (
+            <button
+              type="button"
+              onClick={() => setRole('admin')}
+              className="cursor-pointer px-2.5 py-0.5 rounded-md text-[10px] font-bold transition flex items-center gap-1.5 border bg-stone-900 text-white border-stone-700 hover:bg-stone-800"
+            >
+              <ShieldCheck className="w-2.5 h-2.5 text-red-400" />
+              <span>{t('nav.adminShort')}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => toggleMock()}

@@ -2,6 +2,8 @@
 // Frontend Configuration Service - Pure ENV injection without value fallbacks
 // ==============================================================================
 
+import { resolveHeaderRoleFromUser } from '../utils/rbac';
+
 export const VITE_USE_MOCK_ENV: string = import.meta.env.VITE_USE_MOCK;
 export const API_BASE_URL: string = import.meta.env.VITE_API_URL;
 
@@ -46,19 +48,16 @@ export const getAuthHeaders = (extraHeaders?: Record<string, string>): Record<st
 
   try {
     const userStr = localStorage.getItem('chickenfun_current_user');
-    let role = 'CUSTOMER';
+    let parsedUser: { role?: string | null } | null = null;
     if (userStr) {
-      const u = JSON.parse(userStr);
-      if (u.role) role = String(u.role).toUpperCase();
+      parsedUser = JSON.parse(userStr);
     }
-    const appRole = localStorage.getItem('chickenfun_role');
-    if (appRole && (appRole === 'seller' || appRole === 'admin' || appRole === 'accountant')) {
-      role = appRole.toUpperCase();
-    }
+    const role = resolveHeaderRoleFromUser(parsedUser);
     headers['X-User-Role'] = role;
     headers['Authorization'] = `Bearer ${role}`;
   } catch {
     headers['X-User-Role'] = 'CUSTOMER';
+    headers['Authorization'] = 'Bearer CUSTOMER';
   }
 
   return headers;

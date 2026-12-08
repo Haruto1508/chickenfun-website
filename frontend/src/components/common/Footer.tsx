@@ -48,10 +48,10 @@ export const Footer: React.FC = () => {
             </div>
           </div>
 
-          {/* System Links */}
+          {/* Customer Navigation Links */}
           <div className="space-y-3 text-xs text-stone-400">
             <h4 className="font-bold text-xs text-white uppercase tracking-wider">
-              {t('footer.modulesTitle')}
+              {t('nav.menu')}
             </h4>
             <ul className="space-y-2">
               <li>
@@ -65,50 +65,46 @@ export const Footer: React.FC = () => {
                   className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
                 >
                   <span className="w-1 h-1 rounded-full bg-[#D9383A]" />
-                  <span className="font-medium text-stone-300">{t('nav.roleCustomer')}</span>
-                  <span className="text-[11px] text-stone-500">({t('footer.customerDesc')})</span>
+                  <span className="font-medium text-stone-300">{t('nav.menu')}</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => {
-                    setRole('seller');
+                    setCustomerView('vouchers');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
                 >
                   <span className="w-1 h-1 rounded-full bg-[#EAA023]" />
-                  <span className="font-medium text-stone-300">{t('nav.roleSeller')}</span>
-                  <span className="text-[11px] text-stone-500">({t('footer.sellerDesc')})</span>
+                  <span className="font-medium text-stone-300">{t('nav.vouchers')}</span>
                 </button>
               </li>
               <li>
                 <button
                   type="button"
                   onClick={() => {
-                    setRole('admin');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
-                >
-                  <span className="w-1 h-1 rounded-full bg-blue-500" />
-                  <span className="font-medium text-stone-300">{t('nav.roleAdmin')}</span>
-                  <span className="text-[11px] text-stone-500">({t('footer.adminDesc')})</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRole('accountant');
+                    setCustomerView('order_history');
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
                   className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
                 >
                   <span className="w-1 h-1 rounded-full bg-emerald-500" />
-                  <span className="font-medium text-stone-300">{t('nav.roleAccountant')}</span>
-                  <span className="text-[11px] text-stone-500">({t('footer.accountantDesc')})</span>
+                  <span className="font-medium text-stone-300">{t('nav.orderHistory')}</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerView('profile');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
+                >
+                  <span className="w-1 h-1 rounded-full bg-blue-500" />
+                  <span className="font-medium text-stone-300">{t('nav.profile')}</span>
                 </button>
               </li>
             </ul>

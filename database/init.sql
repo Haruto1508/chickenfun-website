@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
     phone VARCHAR(20),
     address TEXT,
     role VARCHAR(20) DEFAULT 'CUSTOMER',
+    password_hash VARCHAR(255),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -172,7 +173,8 @@ CREATE TABLE IF NOT EXISTS expenses (
 -- Seed Users
 INSERT INTO users (public_id, google_id, email, name, avatar_url, points, phone, address, role) VALUES
 ('usr_admin_master', 'google_admin_001', 'admin@chickenfun.vn', 'Quản Trị Viên ChickenFun', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80', 100000, '0909000001', 'Trụ sở chính ChickenFun, Quận 1, TP.HCM', 'ADMIN'),
-('usr_staff_pos_01', 'google_staff_002', 'cashier.q1@chickenfun.vn', 'Nguyễn Mai Linh (Thu Ngân Q1)', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80', 0, '0909000002', 'Chi nhánh ChickenFun Landmark 81, Bình Thạnh', 'STAFF_POS'),
+('usr_seller_pos_01', 'google_staff_002', 'seller@chickenfun.vn', 'Nguyễn Mai Linh (Thu Ngân POS)', 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80', 0, '0909000002', 'Chi nhánh ChickenFun Landmark 81, Bình Thạnh', 'SELLER'),
+('usr_accountant_01', 'google_acc_003', 'accountant@chickenfun.vn', 'Trần Minh Quang (Kế Toán Trưởng)', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80', 0, '0909000003', 'Phòng Tài Chính ChickenFun, Quận 1, TP.HCM', 'ACCOUNTANT'),
 ('usr_an_nguyen_98', 'google_10928374829', 'nguyen.van.an@gmail.com', 'Nguyễn Văn An', 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80', 15000, '0912345678', 'Tòa nhà Landmark 81, 720A Điện Biên Phủ, P.22, Bình Thạnh, TP.HCM', 'CUSTOMER'),
 ('usr_lan_tran_45', 'google_83920183746', 'jollibee.fan@gmail.com', 'Trần Hoàng Lan', 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=150&q=80', 28000, '0903999888', '123 Nguyễn Huệ, P. Bến Nghé, Quận 1, TP.HCM', 'CUSTOMER'),
 ('usr_minh_le_09', 'google_99281726354', 'minh.le@gmail.com', 'Lê Hoàng Minh', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=150&q=80', 5000, '0988776655', 'Chung cư Masteri Thảo Điền, TP. Thủ Đức', 'CUSTOMER')

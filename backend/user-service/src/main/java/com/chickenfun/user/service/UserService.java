@@ -4,6 +4,7 @@ import com.chickenfun.user.dto.*;
 
 public interface UserService {
     UserResponseDto loginWithGoogle(GoogleAuthRequestDto request);
+    UserResponseDto loginWithPassword(StaffLoginRequestDto request);
     SendOtpResponseDto sendOtp(SendOtpRequestDto request);
     UserResponseDto verifyOtpAndLoginOrRegister(VerifyOtpRequestDto request);
     UserResponseDto getUserByPublicId(String publicId);

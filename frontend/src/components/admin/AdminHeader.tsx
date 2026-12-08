@@ -5,9 +5,8 @@ import {
   Globe,
   Database,
   Store,
-  CreditCard,
   ChevronDown,
-  BarChart3
+  LogOut
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
@@ -21,7 +20,9 @@ export const AdminHeader: React.FC = () => {
     isMock,
     toggleMock,
     goToHome,
-    setCustomerView
+    setCustomerView,
+    currentUser,
+    logout
   } = useStore();
 
   const [isLangMenuOpen, setIsLangMenuOpen] = useState<boolean>(false);
@@ -110,29 +111,7 @@ export const AdminHeader: React.FC = () => {
             )}
           </div>
 
-          {/* Switch to Accountant */}
-          <button
-            type="button"
-            onClick={() => setRole('accountant')}
-            className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title={t('accountant.portalName')}
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden md:inline">{t('nav.accountantShort')}</span>
-          </button>
-
-          {/* Switch to POS */}
-          <button
-            type="button"
-            onClick={() => setRole('seller')}
-            className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title="Mở màn hình Thu ngân POS"
-          >
-            <CreditCard className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">Quầy POS</span>
-          </button>
-
-          {/* Switch to Customer Web */}
+          {/* Switch to Customer Web (Admin-only preview capability) */}
           <button
             type="button"
             onClick={() => {
@@ -140,10 +119,21 @@ export const AdminHeader: React.FC = () => {
               setCustomerView('menu');
             }}
             className="cursor-pointer bg-[#D9383A] hover:bg-[#c42f31] text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
-            title="Xem giao diện người dùng"
+            title={t('nav.customerWeb')}
           >
             <Store className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Web Khách Hàng</span>
+            <span className="hidden sm:inline">{t('nav.customerWeb')}</span>
+          </button>
+
+          {/* Logout */}
+          <button
+            type="button"
+            onClick={logout}
+            className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
+            title={currentUser?.email || t('portalAuth.logoutBtn')}
+          >
+            <LogOut className="w-3.5 h-3.5 text-red-400" />
+            <span className="hidden sm:inline">{t('portalAuth.logoutBtn')}</span>
           </button>
         </div>
       </div>

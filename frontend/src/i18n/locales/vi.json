@@ -631,5 +631,29 @@
       "orderStatus": "Trạng thái đơn",
       "paymentStatus": "Trạng thái thanh toán"
     }
+  },
+  "portalAuth": {
+    "logoutBtn": "Đăng xuất",
+    "loginTitleAdmin": "Đăng Nhập Quản Trị (Admin)",
+    "loginTitleSeller": "Đăng Nhập Quầy Thu Ngân (POS)",
+    "loginTitleAccountant": "Đăng Nhập Kế Toán & Tài Chính",
+    "loginSubtitle": "Vui lòng đăng nhập bằng tài khoản phân hệ {{role}} để tiếp tục.",
+    "emailLabel": "Email tài khoản nội bộ",
+    "emailPlaceholder": "Nhập email phân hệ...",
+    "passwordLabel": "Mật khẩu",
+    "passwordPlaceholder": "Nhập mật khẩu...",
+    "submitBtn": "Đăng nhập vào phân hệ",
+    "submittingBtn": "Đang xác thực...",
+    "wrongRoleWarningTitle": "Tài khoản hiện tại không đúng phân hệ",
+    "wrongRoleWarningDesc": "Bạn đang đăng nhập với {{email}} (vai trò {{currentRole}}). Phân hệ này chỉ dành cho vai trò {{requiredRole}}.",
+    "switchAndLogout": "Đăng xuất tài khoản hiện tại",
+    "demoAccountHint": "Tài khoản mẫu phân hệ {{role}}",
+    "fillDemoBtn": "Điền nhanh tài khoản mẫu",
+    "customerBlockedTitle": "Không Có Quyền Truy Cập Trang Khách Hàng",
+    "customerBlockedDesc": "Chỉ Khách hàng hoặc Quản trị viên (Admin) mới được phép xem trang Khách hàng. Tài khoản {{role}} không được xem trang này hoặc phân hệ khác.",
+    "returnOwnPortal": "Quay về phân hệ {{role}}",
+    "logoutToBrowseCustomer": "Đăng xuất để xem với tư cách Khách",
+    "missingCredentials": "Vui lòng nhập đầy đủ email và mật khẩu",
+    "authErrorFallback": "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin tài khoản."
   }
 }

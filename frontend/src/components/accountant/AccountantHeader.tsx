@@ -3,12 +3,10 @@ import { useTranslation } from 'react-i18next';
 import {
   Globe,
   Database,
-  Store,
-  CreditCard,
-  ShieldCheck,
   ChevronDown,
   FileSpreadsheet,
-  Menu
+  Menu,
+  LogOut
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
@@ -20,13 +18,12 @@ interface AccountantHeaderProps {
 export const AccountantHeader: React.FC<AccountantHeaderProps> = ({ onOpenMobileSidebar }) => {
   const { t } = useTranslation();
   const {
-    setRole,
     language,
     setLanguage,
     isMock,
     toggleMock,
-    goToHome,
-    setCustomerView
+    currentUser,
+    logout
   } = useStore();
 
   const [isLangMenuOpen, setIsLangMenuOpen] = useState<boolean>(false);
@@ -53,12 +50,8 @@ export const AccountantHeader: React.FC<AccountantHeaderProps> = ({ onOpenMobile
               <Menu className="w-4 h-4" />
             </button>
           )}
-          <div
-            onClick={goToHome}
-            className="flex items-center gap-3 cursor-pointer group select-none min-w-0"
-            title={t('accountant.backToHomeTitle')}
-          >
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xs shadow-sm group-hover:from-emerald-400 group-hover:to-teal-600 transition">
+          <div className="flex items-center gap-3 select-none min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xs shadow-sm">
             ACC
           </div>
           <div>
@@ -132,40 +125,15 @@ export const AccountantHeader: React.FC<AccountantHeaderProps> = ({ onOpenMobile
             )}
           </div>
 
-          {/* Switch to Admin */}
+          {/* Logout */}
           <button
             type="button"
-            onClick={() => setRole('admin')}
+            onClick={logout}
             className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title={t('accountant.switchAdmin')}
+            title={currentUser?.email || t('portalAuth.logoutBtn')}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden md:inline">{t('nav.adminShort')}</span>
-          </button>
-
-          {/* Switch to POS */}
-          <button
-            type="button"
-            onClick={() => setRole('seller')}
-            className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-200 px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
-            title={t('accountant.switchPos')}
-          >
-            <CreditCard className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">{t('nav.posShort')}</span>
-          </button>
-
-          {/* Switch to Customer Web */}
-          <button
-            type="button"
-            onClick={() => {
-              setRole('customer');
-              setCustomerView('menu');
-            }}
-            className="cursor-pointer bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shadow-2xs"
-            title={t('accountant.switchCustomer')}
-          >
-            <Store className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t('nav.customerWeb')}</span>
+            <LogOut className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">{t('portalAuth.logoutBtn')}</span>
           </button>
         </div>
       </div>

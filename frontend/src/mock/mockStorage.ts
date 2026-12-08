@@ -30,8 +30,65 @@ const STORAGE_KEYS = {
   CURRENT_USER: 'chickenfun_current_user',
   VOUCHERS: 'chickenfun_mock_vouchers',
   ADDRESSES: 'chickenfun_mock_addresses',
-  EXPENSES: 'chickenfun_mock_expenses'
+  EXPENSES: 'chickenfun_mock_expenses',
+  LOGGED_OUT: 'chickenfun_logged_out'
 };
+
+interface MockStaffCredential {
+  user: User;
+  password: string;
+}
+
+const MOCK_STAFF_ACCOUNTS: MockStaffCredential[] = [
+  {
+    password: 'Admin@123',
+    user: {
+      id: 9001,
+      publicId: 'usr_admin_master',
+      googleId: 'staff_admin_001',
+      email: 'admin@chickenfun.vn',
+      name: 'Quản Trị Viên ChickenFun',
+      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+      points: 100000,
+      phone: '0909000001',
+      address: 'Trụ sở chính ChickenFun, Quận 1, TP.HCM',
+      role: 'admin',
+      createdAt: new Date().toISOString()
+    }
+  },
+  {
+    password: 'Seller@123',
+    user: {
+      id: 9002,
+      publicId: 'usr_seller_pos_01',
+      googleId: 'staff_seller_002',
+      email: 'seller@chickenfun.vn',
+      name: 'Nguyễn Mai Linh (Thu Ngân POS)',
+      avatarUrl: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=150&q=80',
+      points: 0,
+      phone: '0909000002',
+      address: 'Chi nhánh ChickenFun Landmark 81, Bình Thạnh',
+      role: 'seller',
+      createdAt: new Date().toISOString()
+    }
+  },
+  {
+    password: 'Accountant@123',
+    user: {
+      id: 9003,
+      publicId: 'usr_accountant_01',
+      googleId: 'staff_acc_003',
+      email: 'accountant@chickenfun.vn',
+      name: 'Trần Minh Quang (Kế Toán Trưởng)',
+      avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80',
+      points: 0,
+      phone: '0909000003',
+      address: 'Phòng Tài Chính ChickenFun, Quận 1, TP.HCM',
+      role: 'accountant',
+      createdAt: new Date().toISOString()
+    }
+  }
+];
 
 export const MockStorage = {
   // Users
@@ -51,6 +108,9 @@ export const MockStorage = {
   getCurrentUser(): User | null {
     const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     if (!raw) {
+      if (localStorage.getItem(STORAGE_KEYS.LOGGED_OUT) === '1') {
+        return null;
+      }
       // Default to User 1 (Nguyễn Văn An) so the user has immediate access to points & login
       const defaultUser = this.getUsers()[0];
       if (defaultUser) {
@@ -70,20 +130,30 @@ export const MockStorage = {
     if (!user) {
       localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
     } else {
+      localStorage.removeItem(STORAGE_KEYS.LOGGED_OUT);
       localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
-      // Also update in all users list
-      const users = this.getUsers();
-      const idx = users.findIndex((u) => u.id === user.id);
-      if (idx > -1) {
-        users[idx] = user;
-      } else {
-        users.push(user);
+      const normRole = String(user.role || 'customer').toLowerCase();
+      if (normRole === 'customer') {
+        // Only persist customer profiles in customer mock users list
+        const users = this.getUsers();
+        const idx = users.findIndex((u) => u.id === user.id);
+        if (idx > -1) {
+          users[idx] = user;
+        } else {
+          users.push(user);
+        }
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
       }
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
     }
   },
 
   loginWithGoogle(email: string, name?: string, avatarUrl?: string): User {
+    const isStaffEmail = MOCK_STAFF_ACCOUNTS.some(
+      (s) => s.user.email.toLowerCase() === email.trim().toLowerCase()
+    );
+    if (isStaffEmail) {
+      throw new Error('Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng');
+    }
     const users = this.getUsers();
     let found = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (!found) {
@@ -111,7 +181,23 @@ export const MockStorage = {
   },
 
   logout(): void {
+    localStorage.setItem(STORAGE_KEYS.LOGGED_OUT, '1');
     this.setCurrentUser(null);
+  },
+
+  loginStaff(email: string, password: string, requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT'): User {
+    const cleanEmail = email.trim().toLowerCase();
+    const matched = MOCK_STAFF_ACCOUNTS.find((s) => s.user.email.toLowerCase() === cleanEmail);
+    if (!matched || matched.password !== password) {
+      throw new Error('Email hoặc mật khẩu không chính xác');
+    }
+    const staffRole = matched.user.role.toUpperCase();
+    if (staffRole !== requiredRole.toUpperCase()) {
+      throw new Error('Tài khoản không có quyền truy cập phân hệ này');
+    }
+    const authenticatedUser: User = { ...matched.user };
+    this.setCurrentUser(authenticatedUser);
+    return authenticatedUser;
   },
 
   // Phone OTP Authentication with Anti-Spam (60s cooldown, 5 attempts max, 5 min expiry)
@@ -197,6 +283,16 @@ export const MockStorage = {
 
     // Success! Remove session to prevent replay attack
     localStorage.removeItem(key);
+
+    const isStaffPhone = MOCK_STAFF_ACCOUNTS.some(
+      (s) => s.user.phone && s.user.phone.replace(/[^0-9]/g, '') === cleanPhone
+    );
+    if (isStaffPhone) {
+      return {
+        success: false,
+        message: 'Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng'
+      };
+    }
 
     // Look up or register user
     const users = this.getUsers();

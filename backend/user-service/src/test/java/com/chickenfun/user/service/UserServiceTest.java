@@ -1,6 +1,7 @@
 package com.chickenfun.user.service;
 
 import com.chickenfun.user.dto.GoogleAuthRequestDto;
+import com.chickenfun.user.dto.StaffLoginRequestDto;
 import com.chickenfun.user.dto.UpdatePointsRequestDto;
 import com.chickenfun.user.dto.UserResponseDto;
 import com.chickenfun.user.dto.VerifyOtpRequestDto;
@@ -15,7 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
 
@@ -46,6 +50,9 @@ class UserServiceTest {
     // @Mock: Giả lập OtpService (gửi và kiểm tra mã OTP SMS)
     @Mock
     private OtpService otpService;
+
+    @Spy
+    private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     // @InjectMocks: Tiêm các mock trên vào UserServiceImpl
     @InjectMocks
@@ -227,5 +234,93 @@ class UserServiceTest {
         assertTrue(emptyResponse.getContent().isEmpty());
         assertEquals(0, emptyResponse.getTotalElements());
         assertEquals(1, emptyResponse.getPageNumber());
+    }
+
+    @Test
+    @DisplayName("8. Đăng nhập phân hệ nội bộ thành công khi đúng email, mật khẩu và role")
+    void testLoginWithPassword_Success() {
+        User admin = User.builder()
+                .id(2L)
+                .publicId("usr_admin_master")
+                .email("admin@chickenfun.vn")
+                .name("Admin")
+                .role("ADMIN")
+                .passwordHash(passwordEncoder.encode("Admin@123"))
+                .build();
+        when(userRepository.findByEmailIgnoreCase("admin@chickenfun.vn")).thenReturn(Optional.of(admin));
+
+        StaffLoginRequestDto req = StaffLoginRequestDto.builder()
+                .email("admin@chickenfun.vn")
+                .password("Admin@123")
+                .requiredRole("ADMIN")
+                .build();
+
+        UserResponseDto res = userService.loginWithPassword(req);
+        assertEquals("ADMIN", res.getRole());
+        assertEquals("usr_admin_master", res.getPublicId());
+    }
+
+    @Test
+    @DisplayName("9. Đăng nhập phân hệ nội bộ sai mật khẩu -> Ném lỗi INVALID_CREDENTIALS")
+    void testLoginWithPassword_InvalidPassword() {
+        User seller = User.builder()
+                .id(3L)
+                .publicId("usr_seller_pos_01")
+                .email("seller@chickenfun.vn")
+                .role("SELLER")
+                .passwordHash(passwordEncoder.encode("Seller@123"))
+                .build();
+        when(userRepository.findByEmailIgnoreCase("seller@chickenfun.vn")).thenReturn(Optional.of(seller));
+
+        StaffLoginRequestDto req = StaffLoginRequestDto.builder()
+                .email("seller@chickenfun.vn")
+                .password("WrongPass")
+                .requiredRole("SELLER")
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.loginWithPassword(req));
+        assertEquals(ErrorCode.INVALID_CREDENTIALS, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("10. Đăng nhập phân hệ khác role -> Ném lỗi ROLE_ACCESS_DENIED")
+    void testLoginWithPassword_WrongRole() {
+        User accountant = User.builder()
+                .id(4L)
+                .publicId("usr_accountant_01")
+                .email("accountant@chickenfun.vn")
+                .role("ACCOUNTANT")
+                .passwordHash(passwordEncoder.encode("Accountant@123"))
+                .build();
+        when(userRepository.findByEmailIgnoreCase("accountant@chickenfun.vn")).thenReturn(Optional.of(accountant));
+
+        StaffLoginRequestDto req = StaffLoginRequestDto.builder()
+                .email("accountant@chickenfun.vn")
+                .password("Accountant@123")
+                .requiredRole("ADMIN")
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.loginWithPassword(req));
+        assertEquals(ErrorCode.ROLE_ACCESS_DENIED, ex.getErrorCode());
+    }
+
+    @Test
+    @DisplayName("11. Tài khoản nội bộ không được đăng nhập qua Google bypass")
+    void testLoginWithGoogle_StaffAccountBlocked() {
+        User admin = User.builder()
+                .id(2L)
+                .publicId("usr_admin_master")
+                .email("admin@chickenfun.vn")
+                .role("ADMIN")
+                .build();
+        when(userRepository.findByEmailIgnoreCase("admin@chickenfun.vn")).thenReturn(Optional.of(admin));
+
+        GoogleAuthRequestDto req = GoogleAuthRequestDto.builder()
+                .email("admin@chickenfun.vn")
+                .name("Fake Admin")
+                .build();
+
+        AppException ex = assertThrows(AppException.class, () -> userService.loginWithGoogle(req));
+        assertEquals(ErrorCode.ROLE_ACCESS_DENIED, ex.getErrorCode());
     }
 }

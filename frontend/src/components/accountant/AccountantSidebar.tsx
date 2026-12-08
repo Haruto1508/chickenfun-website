@@ -8,14 +8,10 @@ import {
   QrCode,
   RefreshCw,
   Download,
-  ShieldCheck,
-  CreditCard,
-  Store,
   PanelLeftClose,
   PanelLeftOpen,
   X
 } from 'lucide-react';
-import { AppRole } from '../../types';
 
 export type AccountantTab = 'overview' | 'expenses' | 'trading' | 'orders' | 'sepay';
 
@@ -35,7 +31,6 @@ interface AccountantSidebarProps {
   onRefresh: () => void;
   isRefreshing: boolean;
   onExportCsv: () => void;
-  onSwitchRole: (role: AppRole) => void;
 }
 
 export const AccountantSidebar: React.FC<AccountantSidebarProps> = ({
@@ -48,8 +43,7 @@ export const AccountantSidebar: React.FC<AccountantSidebarProps> = ({
   onCloseMobile,
   onRefresh,
   isRefreshing,
-  onExportCsv,
-  onSwitchRole
+  onExportCsv
 }) => {
   const { t } = useTranslation();
 
@@ -208,51 +202,6 @@ export const AccountantSidebar: React.FC<AccountantSidebarProps> = ({
               )}
             </button>
           </div>
-        </div>
-
-        {/* Bottom Portal Switcher */}
-        <div className="pt-4 mt-4 border-t border-stone-100 space-y-1">
-          {!collapsed && (
-            <div className="px-1 pb-1 text-[10px] font-black uppercase tracking-wider text-stone-400">
-              {t('accountant.sidebarGroupPortals')}
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => onSwitchRole('admin')}
-            title={collapsed ? t('accountant.switchAdmin') : undefined}
-            className={`cursor-pointer w-full flex items-center ${
-              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition`}
-          >
-            <ShieldCheck className="w-4 h-4 text-red-500 shrink-0" />
-            {!collapsed && <span className="truncate">{t('nav.roleAdmin')}</span>}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSwitchRole('seller')}
-            title={collapsed ? t('accountant.switchPos') : undefined}
-            className={`cursor-pointer w-full flex items-center ${
-              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition`}
-          >
-            <CreditCard className="w-4 h-4 text-amber-500 shrink-0" />
-            {!collapsed && <span className="truncate">{t('nav.roleSeller')}</span>}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSwitchRole('customer')}
-            title={collapsed ? t('accountant.switchCustomer') : undefined}
-            className={`cursor-pointer w-full flex items-center ${
-              collapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
-            } py-2 rounded-xl text-xs font-bold text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition`}
-          >
-            <Store className="w-4 h-4 text-emerald-600 shrink-0" />
-            {!collapsed && <span className="truncate">{t('nav.roleCustomer')}</span>}
-          </button>
         </div>
       </div>
     );

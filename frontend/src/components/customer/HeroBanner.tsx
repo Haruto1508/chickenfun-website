@@ -1,11 +1,9 @@
 import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { ArrowRight, Sparkles, Flame, Clock, Star, ShieldCheck, Heart } from 'lucide-react';
+import { ArrowRight, Sparkles, Flame, Clock, Star, ShieldCheck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 
 export const HeroBanner: React.FC = () => {
-  const { t } = useTranslation();
-  const { setRole, setSelectedFilter } = useStore();
+  const { setSelectedFilter } = useStore();
 
   return (
     <div className="relative overflow-hidden bg-gradient-to-br from-[#1C1512] via-[#2A1D16] to-[#1E140F] text-white py-10 sm:py-16 lg:py-20 px-5 sm:px-10 lg:px-14 rounded-3xl sm:rounded-[2.5rem] my-4 sm:my-6 border border-amber-900/40 shadow-2xl">
@@ -47,14 +45,6 @@ export const HeroBanner: React.FC = () => {
               <Flame className="w-4 h-4 text-amber-300" />
               <span>Khám Phá Menu Combo Tiết Kiệm</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRole('seller')}
-              className="cursor-pointer w-full sm:w-auto bg-stone-800/80 hover:bg-stone-700/80 border border-stone-700/90 text-stone-200 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-2xl transition flex items-center justify-center gap-2 backdrop-blur-xs"
-            >
-              <span>{t('banner.ctaPos')}</span>
             </button>
           </div>
 

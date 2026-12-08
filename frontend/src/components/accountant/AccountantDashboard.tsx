@@ -61,7 +61,6 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({
   const {
     orders,
     isMock,
-    setRole,
     refreshOrders,
     reconcileOrderPayment,
     formatCurrency,
@@ -289,10 +288,6 @@ export const AccountantDashboard: React.FC<AccountantDashboardProps> = ({
         onRefresh={handleRefreshAll}
         isRefreshing={isRefreshing}
         onExportCsv={handleExportCsv}
-        onSwitchRole={(nextRole) => {
-          onCloseMobileSidebar();
-          setRole(nextRole);
-        }}
       />
 
       <div className="flex-1 min-w-0 py-7 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">

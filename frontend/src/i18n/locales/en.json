@@ -631,5 +631,29 @@
       "orderStatus": "Order Status",
       "paymentStatus": "Payment Status"
     }
+  },
+  "portalAuth": {
+    "logoutBtn": "Log out",
+    "loginTitleAdmin": "Admin Portal Sign In",
+    "loginTitleSeller": "POS Cashier Sign In",
+    "loginTitleAccountant": "Accountant Portal Sign In",
+    "loginSubtitle": "Please sign in with an authorized {{role}} account to continue.",
+    "emailLabel": "Staff Account Email",
+    "emailPlaceholder": "Enter staff email...",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter password...",
+    "submitBtn": "Sign In to Portal",
+    "submittingBtn": "Authenticating...",
+    "wrongRoleWarningTitle": "Account Role Mismatch",
+    "wrongRoleWarningDesc": "You are currently signed in as {{email}} ({{currentRole}}). This portal is restricted to {{requiredRole}} accounts.",
+    "switchAndLogout": "Sign out current account",
+    "demoAccountHint": "Demo {{role}} Account",
+    "fillDemoBtn": "Fill Demo Credentials",
+    "customerBlockedTitle": "Customer Storefront Restricted",
+    "customerBlockedDesc": "Only Customers or Administrators can access the Customer Storefront. {{role}} accounts cannot view customer pages or other staff portals.",
+    "returnOwnPortal": "Return to {{role}} Portal",
+    "logoutToBrowseCustomer": "Log out to browse as Guest",
+    "missingCredentials": "Please enter both email and password",
+    "authErrorFallback": "Authentication failed. Please check your credentials."
   }
 }

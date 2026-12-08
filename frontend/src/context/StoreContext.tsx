@@ -25,6 +25,7 @@ import { addressService } from '../services/addressService';
 import { isMockEnabled, setMockEnabled } from '../services/config';
 import { MockStorage } from '../mock/mockStorage';
 import { formatCurrency as formatVND, formatVNDNumber, parseVND } from '../utils/format';
+import { canRoleAccessPortal } from '../utils/rbac';
 
 export { formatVNDNumber, parseVND };
 
@@ -45,6 +46,7 @@ interface StoreContextType {
   // User & Auth
   currentUser: User | null;
   loginWithGoogle: (email: string, name?: string, avatarUrl?: string) => void;
+  loginStaff: (email: string, password: string, requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT') => Promise<User>;
   sendPhoneOtp: (phone: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; cooldownSeconds: number; debugOtp?: string; message: string }>;
   loginWithPhoneOtp: (phone: string, otp: string, name?: string, type?: 'REGISTER' | 'LOGIN' | 'GENERAL') => Promise<{ success: boolean; message?: string }>;
   logout: () => void;
@@ -299,7 +301,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setRoleState(newRole);
     const cv = newRole === 'customer' ? customerView : 'menu';
     syncBrowserUrl(newRole, cv, activeProduct, activeOrder, profileInitialTab);
-    if (newRole === 'seller' || newRole === 'admin' || newRole === 'accountant') {
+    if (
+      (newRole === 'seller' || newRole === 'admin' || newRole === 'accountant') &&
+      canRoleAccessPortal(currentUser?.role, newRole, Boolean(currentUser))
+    ) {
       orderService.getOrders().then((ords) => {
         if (ords) setOrders(ords);
       }).catch(() => {});
@@ -632,20 +637,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return formatVND(amount, unit);
   };
 
-  // Google Login / Logout
+  // Google / Staff Login / Logout
   const loginWithGoogle = async (email: string, name?: string, avatarUrl?: string) => {
     try {
       const user = await userService.loginWithGoogle(email, name, avatarUrl);
       setCurrentUser(user);
       setIsAuthModalOpen(false);
       showNotification(t('auth.loginSuccess'), 'success');
-    } catch (err) {
-      console.warn('API error during Google login, using mock fallback:', err);
-      const user = MockStorage.loginWithGoogle(email, name, avatarUrl);
-      setCurrentUser(user);
-      setIsAuthModalOpen(false);
-      showNotification(t('auth.loginSuccess'), 'success');
+    } catch (err: any) {
+      console.warn('Google login rejected or error:', err);
+      showNotification(err?.message || 'Đăng nhập Google thất bại', 'error');
     }
+  };
+
+  const loginStaff = async (
+    email: string,
+    password: string,
+    requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT'
+  ): Promise<User> => {
+    const user = await userService.loginStaff(email, password, requiredRole);
+    setCurrentUser(user);
+    showNotification(t('auth.loginSuccess'), 'success');
+    orderService.getOrders().then((ords) => {
+      if (ords) setOrders(ords);
+    }).catch(() => {});
+    return user;
   };
 
   const logout = () => {
@@ -1037,6 +1053,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         toggleMock,
         currentUser,
         loginWithGoogle,
+        loginStaff,
         sendPhoneOtp,
         loginWithPhoneOtp,
         logout,

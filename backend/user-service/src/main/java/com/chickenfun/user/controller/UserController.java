@@ -24,6 +24,12 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.ok(userService.loginWithGoogle(request), "Đăng nhập Google thành công"));
     }
 
+    @PostMapping("/auth/login")
+    @PreAuthorize("permitAll()")
+    public ResponseEntity<ApiResponse<UserResponseDto>> loginWithPassword(@Valid @RequestBody StaffLoginRequestDto request) {
+        return ResponseEntity.ok(ApiResponse.ok(userService.loginWithPassword(request), "Đăng nhập phân hệ thành công"));
+    }
+
     @PostMapping("/auth/otp/send")
     @PreAuthorize("permitAll()")
     public ResponseEntity<ApiResponse<SendOtpResponseDto>> sendOtp(@Valid @RequestBody SendOtpRequestDto request) {

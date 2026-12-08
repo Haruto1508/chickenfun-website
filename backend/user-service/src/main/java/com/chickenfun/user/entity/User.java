@@ -46,6 +46,9 @@ public class User {
     @Builder.Default
     private String role = "CUSTOMER";
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
 

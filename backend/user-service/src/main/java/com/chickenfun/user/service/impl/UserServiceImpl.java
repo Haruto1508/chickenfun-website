@@ -8,6 +8,7 @@ import com.chickenfun.user.repository.UserRepository;
 import com.chickenfun.user.service.OtpService;
 import com.chickenfun.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +23,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final OtpService otpService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public SendOtpResponseDto sendOtp(SendOtpRequestDto request) {
@@ -68,6 +70,12 @@ public class UserServiceImpl implements UserService {
         User user;
         if (existing.isPresent()) {
             user = existing.get();
+            if (user.getRole() != null && !"CUSTOMER".equalsIgnoreCase(user.getRole().trim())) {
+                throw new AppException(
+                        ErrorCode.ROLE_ACCESS_DENIED,
+                        "Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng"
+                );
+            }
             if (request.getName() != null && !request.getName().isBlank()) {
                 user.setName(request.getName().trim());
             }
@@ -112,6 +120,12 @@ public class UserServiceImpl implements UserService {
         User user;
         if (existing.isPresent()) {
             user = existing.get();
+            if (user.getRole() != null && !"CUSTOMER".equalsIgnoreCase(user.getRole().trim())) {
+                throw new AppException(
+                        ErrorCode.ROLE_ACCESS_DENIED,
+                        "Tài khoản nội bộ phải đăng nhập bằng email và mật khẩu tại phân hệ tương ứng"
+                );
+            }
             if (request.getName() != null && !request.getName().isBlank()) {
                 user.setName(request.getName());
             }
@@ -138,6 +152,41 @@ public class UserServiceImpl implements UserService {
                     .createdAt(OffsetDateTime.now())
                     .build();
             user = userRepository.save(user);
+        }
+
+        return mapToDto(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UserResponseDto loginWithPassword(StaffLoginRequestDto request) {
+        if (request.getEmail() == null || request.getEmail().isBlank()
+                || request.getPassword() == null || request.getPassword().isBlank()) {
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        String email = request.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new AppException(ErrorCode.INVALID_CREDENTIALS));
+
+        if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()
+                || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        String userRole = user.getRole() != null ? user.getRole().trim().toUpperCase() : "CUSTOMER";
+        if ("CUSTOMER".equals(userRole)) {
+            throw new AppException(ErrorCode.ROLE_ACCESS_DENIED);
+        }
+
+        if (request.getRequiredRole() != null && !request.getRequiredRole().isBlank()) {
+            String requiredRole = request.getRequiredRole().trim().toUpperCase();
+            if (!userRole.equals(requiredRole)) {
+                throw new AppException(
+                        ErrorCode.ROLE_ACCESS_DENIED,
+                        "Tài khoản thuộc phân hệ " + userRole + ", không có quyền truy cập phân hệ " + requiredRole
+                );
+            }
         }
 
         return mapToDto(user);

@@ -3,6 +3,7 @@ package com.chickenfun.user.controller;
 import com.chickenfun.common.dto.ApiResponse;
 import com.chickenfun.user.dto.SendOtpRequestDto;
 import com.chickenfun.user.dto.SendOtpResponseDto;
+import com.chickenfun.user.dto.StaffLoginRequestDto;
 import com.chickenfun.user.dto.UserResponseDto;
 import com.chickenfun.user.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -82,5 +83,29 @@ class UserControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("usr_an_01", response.getBody().getData().getPublicId());
         verify(userService, times(1)).getUserByPublicId("usr_an_01");
+    }
+
+    @Test
+    @DisplayName("3. POST /api/v1/users/auth/login trả về tài khoản phân hệ hợp lệ")
+    void testLoginWithPassword() {
+        StaffLoginRequestDto req = StaffLoginRequestDto.builder()
+                .email("admin@chickenfun.vn")
+                .password("Admin@123")
+                .requiredRole("ADMIN")
+                .build();
+        UserResponseDto adminDto = UserResponseDto.builder()
+                .id(2L)
+                .publicId("usr_admin_master")
+                .email("admin@chickenfun.vn")
+                .role("ADMIN")
+                .build();
+        when(userService.loginWithPassword(req)).thenReturn(adminDto);
+
+        ResponseEntity<ApiResponse<UserResponseDto>> response = userController.loginWithPassword(req);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals("ADMIN", response.getBody().getData().getRole());
+        verify(userService, times(1)).loginWithPassword(req);
     }
 }

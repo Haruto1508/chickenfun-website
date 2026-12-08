@@ -27,6 +27,41 @@ export const userService = {
     }
   },
 
+  async loginStaff(
+    email: string,
+    password: string,
+    requiredRole: 'ADMIN' | 'SELLER' | 'ACCOUNTANT'
+  ): Promise<User> {
+    if (isMockEnabled()) {
+      return Promise.resolve(MockStorage.loginStaff(email, password, requiredRole));
+    }
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}/users/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, requiredRole })
+      });
+    } catch (networkErr) {
+      console.warn('Network error during staff login, falling back to mock staff auth:', networkErr);
+      return MockStorage.loginStaff(email, password, requiredRole);
+    }
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => null);
+      throw new Error(errorData?.message || `HTTP error! status: ${res.status}`);
+    }
+
+    const json = await res.json();
+    const rawUser: User = json.data !== undefined ? json.data : json;
+    const normalizedUser: User = {
+      ...rawUser,
+      role: String(rawUser.role || 'customer').toLowerCase() as User['role']
+    };
+    MockStorage.setCurrentUser(normalizedUser);
+    return normalizedUser;
+  },
+
   async sendPhoneOtp(
     phone: string,
     name?: string,

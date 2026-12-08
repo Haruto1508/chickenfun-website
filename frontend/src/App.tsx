@@ -13,14 +13,27 @@ import { AccountantDashboard } from './components/accountant/AccountantDashboard
 import { AccountantHeader } from './components/accountant/AccountantHeader';
 import { NotificationToast } from './components/common/NotificationToast';
 import { GoogleAuthModal } from './components/common/GoogleAuthModal';
+import { PortalLoginGate } from './components/common/PortalLoginGate';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { canRoleAccessPortal, normalizeRole } from './utils/rbac';
+import { useTranslation } from 'react-i18next';
+import { Lock, ArrowLeft, LogOut } from 'lucide-react';
 
 export const AppContent: React.FC = () => {
-  const { role, customerView } = useStore();
+  const { t } = useTranslation();
+  const { role, customerView, currentUser, setRole, logout } = useStore();
   const [isAccountantMobileSidebarOpen, setIsAccountantMobileSidebarOpen] = useState(false);
 
-  // Standalone Cashier / POS Screen: Completely separated, zero customer header/footer, 100% viewport height with internal scroll
+  // Standalone Cashier / POS Screen: Requires SELLER account
   if (role === 'seller') {
+    if (!canRoleAccessPortal(currentUser?.role, 'seller', Boolean(currentUser))) {
+      return (
+        <>
+          <PortalLoginGate requiredPortal="seller" />
+          <NotificationToast />
+        </>
+      );
+    }
     return (
       <div className="h-screen h-[100dvh] flex flex-col bg-[#F5F2EB] text-[#1F1D1A] overflow-hidden">
         <POSHeader />
@@ -34,8 +47,16 @@ export const AppContent: React.FC = () => {
     );
   }
 
-  // Standalone Admin Screen: Completely separated, zero customer header/footer
+  // Standalone Admin Screen: Requires ADMIN account
   if (role === 'admin') {
+    if (!canRoleAccessPortal(currentUser?.role, 'admin', Boolean(currentUser))) {
+      return (
+        <>
+          <PortalLoginGate requiredPortal="admin" />
+          <NotificationToast />
+        </>
+      );
+    }
     return (
       <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#1F1D1A]">
         <AdminHeader />
@@ -49,8 +70,16 @@ export const AppContent: React.FC = () => {
     );
   }
 
-  // Standalone Accountant / Finance Screen: Completely separated, zero customer header/footer
+  // Standalone Accountant / Finance Screen: Requires ACCOUNTANT account
   if (role === 'accountant') {
+    if (!canRoleAccessPortal(currentUser?.role, 'accountant', Boolean(currentUser))) {
+      return (
+        <>
+          <PortalLoginGate requiredPortal="accountant" />
+          <NotificationToast />
+        </>
+      );
+    }
     return (
       <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#1F1D1A]">
         <AccountantHeader onOpenMobileSidebar={() => setIsAccountantMobileSidebarOpen(true)} />
@@ -62,6 +91,50 @@ export const AppContent: React.FC = () => {
             />
           </ErrorBoundary>
         </main>
+        <NotificationToast />
+      </div>
+    );
+  }
+
+  // Block non-ADMIN internal staff roles (SELLER, ACCOUNTANT) from viewing Customer pages
+  if (!canRoleAccessPortal(currentUser?.role, 'customer', Boolean(currentUser))) {
+    const normRole = normalizeRole(currentUser?.role);
+    const ownPortal: 'seller' | 'accountant' = normRole === 'ACCOUNTANT' ? 'accountant' : 'seller';
+    const ownPortalLabel = normRole === 'ACCOUNTANT' ? t('nav.roleAccountant') : t('nav.roleSeller');
+
+    return (
+      <div className="min-h-screen min-h-[100dvh] bg-[#FAF7F2] flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-stone-200 p-7 sm:p-8 text-center space-y-5">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center">
+            <Lock className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h1 className="text-xl font-black text-stone-900">
+              {t('portalAuth.customerBlockedTitle')}
+            </h1>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              {t('portalAuth.customerBlockedDesc', { role: normRole })}
+            </p>
+          </div>
+          <div className="space-y-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => setRole(ownPortal)}
+              className="cursor-pointer w-full py-3 px-4 rounded-xl bg-[#D9383A] hover:bg-[#c42f31] text-white font-black text-sm shadow-md transition flex items-center justify-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{t('portalAuth.returnOwnPortal', { role: ownPortalLabel })}</span>
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="cursor-pointer w-full py-2.5 px-4 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs transition flex items-center justify-center gap-2"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>{t('portalAuth.logoutToBrowseCustomer')}</span>
+            </button>
+          </div>
+        </div>
         <NotificationToast />
       </div>
     );

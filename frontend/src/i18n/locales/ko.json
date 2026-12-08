@@ -631,5 +631,29 @@
       "orderStatus": "주문 상태",
       "paymentStatus": "결제 상태"
     }
+  },
+  "portalAuth": {
+    "logoutBtn": "로그아웃",
+    "loginTitleAdmin": "관리자 포털 로그인",
+    "loginTitleSeller": "POS 포털 로그인",
+    "loginTitleAccountant": "회계 포털 로그인",
+    "loginSubtitle": "계속하려면 {{role}} 권한 계정으로 로그인해 주세요.",
+    "emailLabel": "직원 계정 이메일",
+    "emailPlaceholder": "이메일을 입력하세요...",
+    "passwordLabel": "비밀번호",
+    "passwordPlaceholder": "비밀번호를 입력하세요...",
+    "submitBtn": "포털 로그인",
+    "submittingBtn": "인증 중...",
+    "wrongRoleWarningTitle": "계정 권한 불일치",
+    "wrongRoleWarningDesc": "현재 {{email}} ({{currentRole}}) 계정으로 로그인되어 있습니다. 이 포털은 {{requiredRole}} 계정만 접근할 수 있습니다.",
+    "switchAndLogout": "현재 계정 로그아웃",
+    "demoAccountHint": "데모 {{role}} 계정",
+    "fillDemoBtn": "데모 계정 자동 입력",
+    "customerBlockedTitle": "고객 스토어 접근 제한",
+    "customerBlockedDesc": "고객 또는 관리자(Admin)만 고객 페이지에 접근할 수 있습니다. {{role}} 계정은 고객 페이지 및 다른 포털에 접근할 수 없습니다.",
+    "returnOwnPortal": "{{role}} 포털로 돌아가기",
+    "logoutToBrowseCustomer": "로그아웃 후 게스트로 보기",
+    "missingCredentials": "이메일과 비밀번호를 모두 입력해 주세요",
+    "authErrorFallback": "로그인에 실패했습니다. 계정 정보를 확인해 주세요."
   }
 }
