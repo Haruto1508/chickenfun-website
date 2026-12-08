@@ -19,7 +19,7 @@ public class OrderController {
     private final OrderService orderService;
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SELLER', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<Object>> getAllOrders(
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
@@ -27,7 +27,7 @@ public class OrderController {
     }
 
     @GetMapping("/paged")
-    @PreAuthorize("hasAnyRole('SELLER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('SELLER', 'ADMIN', 'ACCOUNTANT')")
     public ResponseEntity<ApiResponse<PageResponse<OrderDto>>> getOrdersPaged(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {

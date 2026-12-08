@@ -455,11 +455,15 @@ export const MockStorage = {
   },
 
   markOrderPaid(orderId: string): Order | null {
+    return this.reconcilePaymentStatus(orderId, 'PAID');
+  },
+
+  reconcilePaymentStatus(orderId: string, paymentStatus: Order['paymentStatus']): Order | null {
     const orders = this.getOrders();
     const order = orders.find((o) => o.id === orderId || o.publicId === orderId);
     if (order) {
-      order.paymentStatus = 'PAID';
-      order.paidAt = new Date().toISOString();
+      order.paymentStatus = paymentStatus;
+      order.paidAt = paymentStatus === 'PAID' ? (order.paidAt || new Date().toISOString()) : undefined;
       order.updatedAt = new Date().toISOString();
       this.saveOrders(orders);
       return order;

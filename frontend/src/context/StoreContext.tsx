@@ -18,6 +18,7 @@ import {
 } from '../types';
 import { productService } from '../services/productService';
 import { orderService } from '../services/orderService';
+import { financeService } from '../services/financeService';
 import { voucherService } from '../services/voucherService';
 import { userService } from '../services/userService';
 import { addressService } from '../services/addressService';
@@ -120,6 +121,8 @@ interface StoreContextType {
   setIsCartDrawerOpen: (open: boolean) => void;
   placeOrder: (orderData: CreateOrderRequest) => Promise<Order>;
   updateOrderStatus: (orderId: string, status: OrderStatus) => Promise<void>;
+  reconcileOrderPayment: (orderId: string, paymentStatus: Order['paymentStatus']) => Promise<Order | null>;
+  refreshOrders: () => Promise<void>;
   syncUpdatedOrder: (updatedOrder: Order) => void;
   updateProduct: (product: Product) => Promise<void>;
   toggleProductStock: (productId: string) => Promise<void>;
@@ -140,6 +143,7 @@ const getPathForState = (
 ): string => {
   if (r === 'seller') return '/pos';
   if (r === 'admin') return '/admin';
+  if (r === 'accountant') return '/accountant';
   switch (cv) {
     case 'cart':
       return '/cart';
@@ -185,6 +189,7 @@ const parseRouteFromLocation = (): {
 
   if (path === '/pos') return { role: 'seller', customerView: 'menu' };
   if (path === '/admin') return { role: 'admin', customerView: 'menu' };
+  if (path === '/accountant' || path === '/finance') return { role: 'accountant', customerView: 'menu' };
   if (path === '/cart') return { role: 'customer', customerView: 'cart' };
   if (path === '/checkout') return { role: 'customer', customerView: 'checkout' };
   if (path === '/order-history' || path === '/orders') return { role: 'customer', customerView: 'order_history' };
@@ -281,10 +286,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  useEffect(() => {
+    try {
+      localStorage.setItem('chickenfun_role', role);
+    } catch {}
+  }, [role]);
+
   const setRole = (newRole: AppRole) => {
+    try {
+      localStorage.setItem('chickenfun_role', newRole);
+    } catch {}
     setRoleState(newRole);
     const cv = newRole === 'customer' ? customerView : 'menu';
     syncBrowserUrl(newRole, cv, activeProduct, activeOrder, profileInitialTab);
+    if (newRole === 'seller' || newRole === 'admin' || newRole === 'accountant') {
+      orderService.getOrders().then((ords) => {
+        if (ords) setOrders(ords);
+      }).catch(() => {});
+    }
   };
 
   const setCustomerView = (newView: CustomerPageView) => {
@@ -945,6 +964,23 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const refreshOrders = async () => {
+    const ords = await orderService.getOrders();
+    if (ords) setOrders(ords);
+  };
+
+  const reconcileOrderPayment = async (
+    orderId: string,
+    paymentStatus: Order['paymentStatus']
+  ): Promise<Order | null> => {
+    const updated = await financeService.reconcilePaymentStatus(orderId, paymentStatus);
+    if (updated) {
+      syncUpdatedOrder(updated);
+      showNotification(`Đã cập nhật đối soát thanh toán (${paymentStatus}) cho đơn ${updated.orderNumber}`, 'success');
+    }
+    return updated;
+  };
+
   const syncUpdatedOrder = (updatedOrder: Order) => {
     setOrders((prev) =>
       prev.map((o) =>
@@ -1065,6 +1101,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setIsCartDrawerOpen,
         placeOrder,
         updateOrderStatus,
+        reconcileOrderPayment,
+        refreshOrders,
         syncUpdatedOrder,
         updateProduct,
         toggleProductStock,

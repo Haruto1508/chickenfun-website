@@ -52,7 +52,7 @@ export const getAuthHeaders = (extraHeaders?: Record<string, string>): Record<st
       if (u.role) role = String(u.role).toUpperCase();
     }
     const appRole = localStorage.getItem('chickenfun_role');
-    if (appRole && (appRole === 'seller' || appRole === 'admin')) {
+    if (appRole && (appRole === 'seller' || appRole === 'admin' || appRole === 'accountant')) {
       role = appRole.toUpperCase();
     }
     headers['X-User-Role'] = role;

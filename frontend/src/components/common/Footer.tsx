@@ -97,6 +97,20 @@ export const Footer: React.FC = () => {
                   <span className="text-[11px] text-stone-500">({t('footer.adminDesc')})</span>
                 </button>
               </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRole('accountant');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="cursor-pointer hover:text-white transition flex items-center gap-2 text-left"
+                >
+                  <span className="w-1 h-1 rounded-full bg-emerald-500" />
+                  <span className="font-medium text-stone-300">{t('nav.roleAccountant')}</span>
+                  <span className="text-[11px] text-stone-500">({t('footer.accountantDesc')})</span>
+                </button>
+              </li>
             </ul>
           </div>
 

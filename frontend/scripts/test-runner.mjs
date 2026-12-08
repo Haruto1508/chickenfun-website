@@ -11,6 +11,7 @@ import { runLoyaltyPointsTests } from '../tests/loyalty-points.test.mjs';
 import { runOrderPricingTests } from '../tests/order-pricing.test.mjs';
 import { runSecurityTests } from '../tests/security.test.mjs';
 import { runAddressTests } from '../tests/address.test.mjs';
+import { runFinanceTests } from '../tests/finance.test.mjs';
 
 const suites = [
   { name: 'auth', run: runAuthTests },
@@ -18,7 +19,8 @@ const suites = [
   { name: 'points', run: runLoyaltyPointsTests },
   { name: 'order', run: runOrderPricingTests },
   { name: 'security', run: runSecurityTests },
-  { name: 'address', run: runAddressTests }
+  { name: 'address', run: runAddressTests },
+  { name: 'finance', run: runFinanceTests }
 ];
 
 const target = process.argv[2]?.toLowerCase();

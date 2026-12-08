@@ -9,6 +9,8 @@ import { POSTerminal } from './components/seller/POSTerminal';
 import { POSHeader } from './components/seller/POSHeader';
 import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AdminHeader } from './components/admin/AdminHeader';
+import { AccountantDashboard } from './components/accountant/AccountantDashboard';
+import { AccountantHeader } from './components/accountant/AccountantHeader';
 import { NotificationToast } from './components/common/NotificationToast';
 import { GoogleAuthModal } from './components/common/GoogleAuthModal';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
@@ -39,6 +41,21 @@ export const AppContent: React.FC = () => {
         <main className="flex-1">
           <ErrorBoundary>
             <AdminDashboard />
+          </ErrorBoundary>
+        </main>
+        <NotificationToast />
+      </div>
+    );
+  }
+
+  // Standalone Accountant / Finance Screen: Completely separated, zero customer header/footer
+  if (role === 'accountant') {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#F8F9FA] text-[#1F1D1A]">
+        <AccountantHeader />
+        <main className="flex-1">
+          <ErrorBoundary>
+            <AccountantDashboard />
           </ErrorBoundary>
         </main>
         <NotificationToast />

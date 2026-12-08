@@ -221,7 +221,51 @@ export interface SepayConfig {
   qrBaseUrl: string;
 }
 
-export type AppRole = 'customer' | 'seller' | 'admin';
+export type AppRole = 'customer' | 'seller' | 'admin' | 'accountant';
+
+export interface PaymentMethodStat {
+  paymentMethod: string;
+  orderCount: number;
+  totalAmount: number;
+  paidAmount: number;
+  pendingAmount: number;
+}
+
+export interface OrderTypeStat {
+  orderType: string;
+  orderCount: number;
+  totalAmount: number;
+}
+
+export interface DailyRevenuePoint {
+  date: string;
+  orderCount: number;
+  paidRevenue: number;
+  pendingRevenue: number;
+  discountTotal: number;
+}
+
+export interface FinanceSummary {
+  grossSubtotal: number;
+  netPaidRevenue: number;
+  pendingReceivable: number;
+  cancelledOrFailedAmount: number;
+  totalVoucherDiscount: number;
+  totalPointsDiscount: number;
+  totalDiscount: number;
+  totalTax: number;
+  totalDeliveryFee: number;
+  averageOrderValue: number;
+  totalOrders: number;
+  paidOrders: number;
+  pendingOrders: number;
+  cancelledOrders: number;
+  sepayReconciledCount: number;
+  sepayReconciledAmount: number;
+  paymentMethodBreakdown: PaymentMethodStat[];
+  orderTypeBreakdown: OrderTypeStat[];
+  dailyRevenue: DailyRevenuePoint[];
+}
 
 export interface ApiResponse<T> {
   status: number;

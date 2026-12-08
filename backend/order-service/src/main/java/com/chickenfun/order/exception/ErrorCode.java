@@ -20,7 +20,9 @@ public enum ErrorCode {
     ORDER_STATUS_INVALID("ORD_400_STATUS_INVALID", "error.order.status_invalid", "Trạng thái đơn hàng không hợp lệ", HttpStatus.BAD_REQUEST),
     ORDER_NOT_FOUND("ORD_404_NOT_FOUND", "error.order.not_found", "Không tìm thấy đơn hàng", HttpStatus.NOT_FOUND),
     ORDER_ALREADY_COMPLETED("ORD_409_COMPLETED", "error.order.already_completed", "Đơn hàng đã hoàn thành, không thể chuyển sang trạng thái khác", HttpStatus.CONFLICT),
-    ORDER_ALREADY_CANCELLED("ORD_409_CANCELLED", "error.order.already_cancelled", "Đơn hàng đã bị hủy, không thể kích hoạt lại trạng thái", HttpStatus.CONFLICT);
+    ORDER_ALREADY_CANCELLED("ORD_409_CANCELLED", "error.order.already_cancelled", "Đơn hàng đã bị hủy, không thể kích hoạt lại trạng thái", HttpStatus.CONFLICT),
+    PAYMENT_STATUS_INVALID("FIN_400_PAYMENT_STATUS", "error.finance.payment_status_invalid", "Trạng thái thanh toán không hợp lệ (chỉ chấp nhận PENDING, PAID, FAILED)", HttpStatus.BAD_REQUEST),
+    ORDER_CANCELLED_RECONCILE_FORBIDDEN("FIN_409_CANCELLED", "error.finance.cancelled_order", "Không thể đối soát thu tiền cho đơn hàng đã bị hủy", HttpStatus.CONFLICT);
 
     private final String code;
     private final String messageKey;

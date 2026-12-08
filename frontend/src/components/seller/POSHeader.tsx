@@ -7,7 +7,8 @@ import {
   Database,
   Store,
   ShieldCheck,
-  ChevronDown
+  ChevronDown,
+  BarChart3
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { LanguageCode } from '../../types';
@@ -154,6 +155,17 @@ export const POSHeader: React.FC = () => {
           >
             <Store className="w-3.5 h-3.5 text-amber-300" />
             <span className="hidden sm:inline">Về Cửa Hàng</span>
+          </button>
+
+          {/* Switch to Accountant */}
+          <button
+            type="button"
+            onClick={() => setRole('accountant')}
+            className="cursor-pointer bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-white p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-stone-700 shadow-2xs"
+            title="Đến trang Kế toán & Tài chính"
+          >
+            <BarChart3 className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden md:inline">Kế toán</span>
           </button>
 
           {/* Switch to Admin */}
