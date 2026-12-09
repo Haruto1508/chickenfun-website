@@ -91,9 +91,9 @@ uploads/
 **/uploads/
 
 # ------------------------------------------------------------------------------
-# 7. Kotlin Android Mobile Project (root/)
+# 7. Kotlin Android Mobile Project (mobile/)
 # ------------------------------------------------------------------------------
-root/.gradle/
-root/**/build/
-root/local.properties
-root/.cxx/
+mobile/.gradle/
+mobile/**/build/
+mobile/local.properties
+mobile/.cxx/
