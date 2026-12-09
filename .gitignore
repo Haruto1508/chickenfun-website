@@ -89,3 +89,11 @@ docker_data/
 selenium_logs/
 uploads/
 **/uploads/
+
+# ------------------------------------------------------------------------------
+# 7. Kotlin Android Mobile Project (root/)
+# ------------------------------------------------------------------------------
+root/.gradle/
+root/**/build/
+root/local.properties
+root/.cxx/
